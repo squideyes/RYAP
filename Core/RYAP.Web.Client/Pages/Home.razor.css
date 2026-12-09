@@ -1,0 +1,43 @@
+.lead-in:focus {
+    outline: none;
+}
+
+.byline {
+    display: inline-block;
+    padding-left: 2em;
+}
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin: 20px 0;
+}
+
+.pager button {
+    min-width: 2.25em;
+    padding: 6px 10px;
+    font: inherit;
+    color: #337ab7;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.pager button:hover:not(:disabled) {
+    background: #eee;
+}
+
+.pager button.current {
+    color: #fff;
+    background: #337ab7;
+    border-color: #337ab7;
+    cursor: default;
+}
+
+.pager button:disabled {
+    color: #777;
+    cursor: not-allowed;
+}

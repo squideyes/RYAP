@@ -1,0 +1,23 @@
+@inherits LayoutComponentBase
+
+<nav class="navbar">
+    <div class="container">
+        <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+        <NavLink href="contribute">Contribute</NavLink>
+        <NavLink href="about">About</NavLink>
+    </div>
+</nav>
+
+<main class="container">
+    @Body
+    <hr />
+    <footer>
+        <p>&copy; 2004 to @DateTime.Now.Year Marie Anne Chiment. All Rights Reserved, Yer Scurvy Dog!</p>
+    </footer>
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>

@@ -1,0 +1,42 @@
+.pirate-header {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 12px;
+}
+
+.pirate {
+    flex: 0 0 auto;
+    width: 244px;
+    height: auto;
+}
+
+.body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.title {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.intro {
+    padding: 19px 0 0 12px;
+}
+
+/* Phones: stack the pirate above the title instead of side by side. */
+@media (max-width: 649px) {
+    .pirate-header {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .pirate {
+        width: 160px;
+    }
+
+    .intro {
+        padding-left: 0;
+    }
+}

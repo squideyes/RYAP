@@ -1,0 +1,80 @@
+@page "/"
+@rendermode InteractiveWebAssembly
+@inject IJokeService JokeService
+
+<PageTitle>R-You A Pirate</PageTitle>
+
+<PirateHeader>
+    <p>
+        While visiting my family at Christmas, my six year-old nephew, Parker, asked me
+        "<b>How does a pirate go on vacation?</b>"
+    </p>
+    <p>
+        I had no idea, of course, but I was delighted to learn he did so "<b>In an R-V!</b>"
+        Needless to say, we laughed ourselves silly, scowling like the scurvy scalliwags we
+        were while stretching our "R-'s" in true pirate fashion. "Shiver me timbers, matey." AARRRRRRGH!
+    </p>
+</PirateHeader>
+
+<p class="lead-in" tabindex="-1" @ref="jokesTop">
+    The following compendium is quite simply more of the same, so do enjoy. Also, if you have any
+    pirate jokes of your own, be sure to click <a href="contribute">Contribute</a> to share them.
+</p>
+
+@if (Jokes is null)
+{
+    <p><em>Hoisting the jokes&hellip;</em></p>
+}
+else
+{
+    @foreach (var joke in Paging.Page(Jokes, page, PageSize))
+    {
+        <hr />
+        <p class="joke">
+            <b>Q:</b>&nbsp;@joke.Question<br />
+            <b>A:</b>&nbsp;@joke.Answer<br />
+            <span class="byline">&mdash;&nbsp;By @joke.AuthorName, @joke.AuthorLocation&nbsp;&mdash;</span>
+        </p>
+    }
+
+    @if (PageCount > 1)
+    {
+        <nav class="pager" aria-label="Joke pages">
+            <button type="button" disabled="@(page == 1)" @onclick="() => GoToAsync(page - 1)">&laquo;</button>
+            @for (var n = 1; n <= PageCount; n++)
+            {
+                var target = n;
+                <button type="button" class="@(n == page ? "current" : null)"
+                        aria-current="@(n == page ? "page" : null)"
+                        @onclick="() => GoToAsync(target)">@n</button>
+            }
+            <button type="button" disabled="@(page == PageCount)" @onclick="() => GoToAsync(page + 1)">&raquo;</button>
+        </nav>
+    }
+}
+
+@code {
+    private const int PageSize = 8;
+
+    private ElementReference jokesTop;
+    private int page = 1;
+
+    // Shuffled once on the server while prerendering, then handed to the WebAssembly
+    // runtime so the order doesn't change (or get fetched twice) when it takes over.
+    [PersistentState]
+    public List<Joke>? Jokes { get; set; }
+
+    private int PageCount => Paging.PageCount(Jokes?.Count ?? 0, PageSize);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Jokes ??= [.. await JokeService.GetShuffledJokesAsync(CancellationToken.None)];
+    }
+
+    private async Task GoToAsync(int target)
+    {
+        page = Paging.ClampPage(target, Jokes?.Count ?? 0, PageSize);
+
+        await jokesTop.FocusAsync();
+    }
+}

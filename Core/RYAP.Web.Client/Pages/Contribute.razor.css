@@ -1,0 +1,82 @@
+h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+.contribute ::deep form {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 10px 12px;
+    align-items: start;
+}
+
+.contribute ::deep form > label {
+    padding-top: 7px;
+    font-weight: bold;
+    text-align: right;
+}
+
+.contribute ::deep form input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 280px;
+    padding: 6px 12px;
+    font: inherit;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.website {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.actions {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+.actions button {
+    padding: 6px 12px;
+    font: inherit;
+    color: #333;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.actions button:hover:not(:disabled) {
+    background: #e6e6e6;
+}
+
+.actions button:disabled {
+    cursor: progress;
+    opacity: 0.65;
+}
+
+.message.ok {
+    color: #3c763d;
+}
+
+.message.error {
+    color: #a94442;
+}
+
+@media (max-width: 649px) {
+    .contribute ::deep form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contribute ::deep form > label {
+        text-align: left;
+        padding-top: 0;
+    }
+
+    .contribute ::deep form input {
+        max-width: none;
+    }
+}

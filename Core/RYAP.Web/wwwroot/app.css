@@ -1,0 +1,70 @@
+/* Echoes the 2016 Bootstrap 3 look without Bootstrap. */
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    padding-top: 51px;
+    padding-bottom: 20px;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.42857;
+    color: #333;
+    background-color: #fff;
+}
+
+.container {
+    box-sizing: border-box;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+a {
+    color: #337ab7;
+    text-decoration: none;
+}
+
+a:hover,
+a:focus {
+    color: #23527c;
+    text-decoration: underline;
+}
+
+p {
+    margin: 0 0 10px;
+}
+
+hr {
+    margin: 20px 0;
+    border: 0;
+    border-top: 1px solid #eee;
+}
+
+h1:focus {
+    outline: none;
+}
+
+footer p {
+    font-size: 14px;
+}
+
+.validation-message {
+    color: #a94442;
+    font-size: 14px;
+}
+
+.invalid {
+    border-color: #a94442 !important;
+}
+
+.blazor-error-boundary {
+    padding: 1rem;
+    color: white;
+    background: #b32121;
+}
+
+.blazor-error-boundary::after {
+    content: "An error has occurred.";
+}
