@@ -28,7 +28,7 @@ public sealed class PagesTests : IAsyncLifetime
         var html = await client.GetStringAsync("/", Token);
 
         html.ShouldContain("How does a pirate go on vacation?");
-        html.ShouldContain($"1 of {Paths.SeededJokeCount}");
+        html.ShouldContain($"1 / {Paths.SeededJokeCount}");
         html.ShouldNotContain("role=\"dialog\"");
     }
 
@@ -42,7 +42,7 @@ public sealed class PagesTests : IAsyncLifetime
 
         html.ShouldContain("role=\"dialog\"");
         html.ShouldContain(expected);
-        html.ShouldContain($"1 of {Paths.SeededJokeCount}");
+        html.ShouldContain($"1 / {Paths.SeededJokeCount}");
     }
 
     [Theory]

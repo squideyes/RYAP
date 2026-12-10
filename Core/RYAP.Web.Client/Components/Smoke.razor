@@ -1,0 +1,16 @@
+@* A cannon's shot: a flash at the muzzle, then billows of smoke rolling away and fading.
+   Each shot is a new instance (keyed by the caller), so the animation plays afresh. *@
+<span class="smoke @(Starboard ? "starboard" : "port")" aria-hidden="true">
+    <span class="flash"></span>
+    <span class="cloud c1"></span>
+    <span class="cloud c2"></span>
+    <span class="cloud c3"></span>
+    <span class="cloud c4"></span>
+    <span class="cloud c5"></span>
+</span>
+
+@code {
+    /// <summary>The right-hand (next) cannon rather than the left-hand (previous) one.</summary>
+    [Parameter]
+    public bool Starboard { get; set; }
+}

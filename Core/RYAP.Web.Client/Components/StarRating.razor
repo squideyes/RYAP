@@ -1,8 +1,10 @@
 @using System.Globalization
-@* A skull (0, "walk the plank") and five stars, drawn like the rest of the site. *@
+@* A skull (0, "walk the plank") and five stars. Two colours tell two things apart: gold
+   fills the stars up to the crew's average (part-filling the last one), and a red outline
+   marks this visitor's own vote. The line under them says the same in words. *@
 <div class="rating">
     <div class="choices" role="group" aria-label="Rate this joke">
-        <button type="button" class="choice skull @(Mine == 0 ? "on" : null)" aria-pressed="@Pressed(0)"
+        <button type="button" class="choice skull @(Mine == 0 ? "mine" : null)" aria-pressed="@Pressed(0)"
                 title="Walk the plank! (0 stars)" disabled="@Disabled" @onclick="() => OnRate.InvokeAsync(0)">
             <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                 <path class="bone" d="M16 3C9 3 4.5 7.8 4.5 14c0 3.6 1.6 6.3 4 7.9V26c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2v-4.1c2.4-1.6 4-4.3 4-7.9C27.5 7.8 23 3 16 3z" />
@@ -17,20 +19,47 @@
             @for (var n = 1; n <= RatingRules.MaxStars; n++)
             {
                 var stars = n;
-                <button type="button" class="choice star @(Mine >= stars ? "on" : null)" aria-pressed="@Pressed(stars)"
+                var gold = Math.Clamp(Rating.Average - (n - 1), 0, 1) * 32;
+                <button type="button" class="choice star @(Mine >= stars ? "mine" : null)" aria-pressed="@Pressed(stars)"
                         title="@StarsText(stars)" disabled="@Disabled" @onclick="() => OnRate.InvokeAsync(stars)">
                     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                        <path d="M16 3l3.5 9.2 9.8.5-7.6 6.2 2.5 9.4L16 23l-8.2 5.3 2.5-9.4-7.6-6.2 9.8-.5z" />
+                        <path class="blank" d="@StarPath" />
+                        @if (Rating.Count > 0 && gold > 0)
+                        {
+                            <svg width="@Number(gold)" height="32" viewBox="0 0 @Number(gold) 32">
+                                <path class="gold" d="@StarPath" />
+                            </svg>
+                        }
+                        <path class="outline" d="@StarPath" />
                     </svg>
                     <span class="visually-hidden">@StarsText(stars)</span>
                 </button>
             }
         </span>
     </div>
-    <p class="summary">@Summary</p>
+    <p class="summary">
+        @if (Note is not null)
+        {
+            <span class="note" role="status">@Note</span>
+        }
+        else if (Rating.Count == 0 && Mine is null)
+        {
+            <span>No votes yet. Be the first!</span>
+        }
+        else
+        {
+            <span>Crew <b class="crew">@Number(Rating.Average, "0.0")</b> from @Votes</span>
+            @if (Mine is { } mine)
+            {
+                <span> &middot; yours <b class="yours">@(mine == 0 ? "☠" : mine.ToString(CultureInfo.InvariantCulture))</b></span>
+            }
+        }
+    </p>
 </div>
 
 @code {
+    private const string StarPath = "M16 3l3.5 9.2 9.8.5-7.6 6.2 2.5 9.4L16 23l-8.2 5.3 2.5-9.4-7.6-6.2 9.8-.5z";
+
     /// <summary>What this visitor gave the joke, if anything.</summary>
     [Parameter]
     public int? Mine { get; set; }
@@ -41,17 +70,18 @@
     [Parameter]
     public bool Disabled { get; set; }
 
+    /// <summary>A word after voting ("Thank ye!"), shown in place of the summary.</summary>
+    [Parameter]
+    public string? Note { get; set; }
+
     [Parameter]
     public EventCallback<int> OnRate { get; set; }
 
-    private string Summary => Rating.Count switch
-    {
-        0 => "No votes yet. Be the first!",
-        1 => string.Create(CultureInfo.InvariantCulture, $"{Rating.Average:0.0} from 1 vote"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"{Rating.Average:0.0} from {Rating.Count} votes")
-    };
+    private string Votes => Rating.Count == 1 ? "1 vote" : $"{Rating.Count} votes";
 
     private string Pressed(int stars) => Mine == stars ? "true" : "false";
 
     private static string StarsText(int stars) => stars == 1 ? "1 star" : $"{stars} stars";
+
+    private static string Number(double value, string format = "0.##") => value.ToString(format, CultureInfo.InvariantCulture);
 }

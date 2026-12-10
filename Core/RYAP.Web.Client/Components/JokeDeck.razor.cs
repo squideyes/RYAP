@@ -15,6 +15,7 @@ public partial class JokeDeck
     private const int LongText = 70;
     private static readonly TimeSpan FurlTime = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan UnfurlTime = TimeSpan.FromMilliseconds(700);
+    private static readonly TimeSpan NoteTime = TimeSpan.FromSeconds(3);
 
     private ElementReference front;
     private ElementReference back;
@@ -219,5 +220,19 @@ public partial class JokeDeck
         {
             rating = false;
         }
+
+        _ = FadeNoteAsync(note);
+    }
+
+    // After a moment the thanks gives way to the crew's average and the visitor's vote.
+    private async Task FadeNoteAsync(string? shown)
+    {
+        await Task.Delay(NoteTime);
+
+        if (note is null || !ReferenceEquals(note, shown))
+            return;
+
+        note = null;
+        StateHasChanged();
     }
 }

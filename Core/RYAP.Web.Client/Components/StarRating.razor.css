@@ -1,14 +1,13 @@
+/* Sized in cqi: it sits on the sail, which scales with the ship picture. */
 .rating {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
+    display: grid;
+    gap: 0.2cqi;
 }
 
 .choices {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 0.3cqi;
 }
 
 .stars {
@@ -18,9 +17,9 @@
 .choice {
     display: grid;
     place-items: center;
-    width: 42px;
-    height: 42px;
-    padding: 3px;
+    width: 6.2cqi;
+    height: 6.2cqi;
+    padding: 0.6cqi;
     background: none;
     border: 0;
     border-radius: 50%;
@@ -40,27 +39,33 @@ svg {
     width: 100%;
     height: 100%;
     overflow: visible;
-    filter: url(#rough);
 }
 
-.star path {
+.blank {
     fill: var(--paper);
+}
+
+.gold {
+    fill: var(--gold);
+}
+
+.outline {
+    fill: none;
     stroke: var(--ink);
     stroke-width: 2;
     stroke-linejoin: round;
 }
 
-.star.on path {
-    fill: var(--gold);
+/* Your vote: a red outline. Hovering previews a new one the same way. */
+.star.mine .outline,
+.stars:hover .star:not(:disabled) .outline {
+    stroke: var(--red);
+    stroke-width: 3.4;
 }
 
-/* Hovering previews the rating: light every star up to the one under the pointer. */
-.stars:hover .star:not(:disabled) path {
-    fill: var(--gold);
-}
-
-.stars .star:hover ~ .star path {
-    fill: var(--paper);
+.stars .star:hover ~ .star .outline {
+    stroke: var(--ink);
+    stroke-width: 2;
 }
 
 .skull .bone {
@@ -79,13 +84,30 @@ svg {
     stroke-width: 1.5;
 }
 
-.skull.on .bone,
+.skull.mine .bone,
 .skull:hover:not(:disabled) .bone {
     fill: #f3c9c4;
+    stroke: var(--red);
+    stroke-width: 3;
 }
 
 .summary {
     margin: 0;
-    font-size: 0.9rem;
+    width: max-content;
+    max-width: 40cqi;
+    font-size: max(11px, 2.2cqi);
+    line-height: 1.3;
     color: var(--ink-soft);
+}
+
+.crew {
+    color: #9a6c06;
+}
+
+.yours {
+    color: var(--red);
+}
+
+.note {
+    color: #2f6b35;
 }

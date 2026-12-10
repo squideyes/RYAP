@@ -1,4 +1,4 @@
-@* The sail's cloth: cream canvas with pencil shading toward the edges, its free sides
+@* The sail's cloth: cream canvas with pencil shading toward the edges and three battens; its sides
    flapping in the wind. With reduced motion the still copy shows instead. *@
 <svg class="cloth" viewBox="0 0 644 432" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <defs>
@@ -37,6 +37,10 @@
         <path class="shading" d="@Shapes[0]" mask="url(#sail-edges)" />
         <path class="fold" d="@Folds[0]" />
     </g>
+
+    @* Battens: stiff strips sewn across the cloth. *@
+    <path class="batten" d="M16 108 H628 M16 216 H628 M16 324 H628" />
+    <path class="batten-edge" d="M16 111.5 H628 M16 219.5 H628 M16 327.5 H628" />
 </svg>
 
 @code {

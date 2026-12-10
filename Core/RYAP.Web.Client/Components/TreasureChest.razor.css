@@ -1,0 +1,65 @@
+.treasure {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.lid,
+.body {
+    fill: #a2602d;
+    stroke: var(--ink);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+}
+
+.lid-inside {
+    fill: #5e3818;
+    stroke: var(--ink);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+}
+
+.plank {
+    fill: none;
+    stroke: #5e3818;
+    stroke-width: 1.4;
+}
+
+.band,
+.band-fill,
+.lock {
+    fill: var(--gold);
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.band {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 3;
+}
+
+.keyhole {
+    fill: var(--ink);
+}
+
+.coin {
+    fill: #f4cd4e;
+    stroke: var(--ink);
+    stroke-width: 1.6;
+}
+
+.gem {
+    fill: #d0282b;
+    stroke: var(--ink);
+    stroke-width: 1.3;
+}
+
+.glint {
+    fill: none;
+    stroke: #e0a91c;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}

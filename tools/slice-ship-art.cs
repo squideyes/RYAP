@@ -1,5 +1,5 @@
 // Cuts docs/design/ship-mockup.webp into the home page's layers: the ship with its sail,
-// pencil and labels painted out (mast rebuilt behind them), the two cannons lifted out
+// pencil and labels painted out (mast rebuilt behind them, with bands), the cannons lifted out
 // as sprites, and the title bubble. Coordinates are pixels of the 1086 x 1448 mock-up.
 //
 //   dotnet run tools/slice-ship-art.cs -- docs/design/ship-mockup.webp Core/RYAP.Web/wwwroot/images
@@ -79,6 +79,44 @@ for (int y = mTop; y < mBot; y++)
         var s = Sample(xs, row.y);
         float cov = Math.Clamp(Math.Min(x - (lt - 1), (rt + 1) - x), 0, 1);
         Set(x, y, Lerp(px[y * W + x], s, cov));
+    }
+}
+
+// ---- 2b. More mast bands up the hidden length, copied from the one above the deck
+{
+    const int srcMid = 955, srcHalf = 21, reach = 16;
+    foreach (var yb in new[] { 575, 660, 745, 830 })
+    {
+        float t = (yb - mTop) / (float)(mBot - mTop);
+        float c = top.c + (bot.c - top.c) * t, k = (top.h + (bot.h - top.h) * t) / srcHalf;
+        for (int r = -reach; r <= reach; r++)
+        {
+            int sy = srcMid + r, l = -1, rr = -1;
+            for (int x = 462; x < 548; x++) if (Luma(O(x, sy)) < 90) { if (l < 0) l = x; rr = x; }
+            if (l < 0) continue;
+            float cs = (l + rr) / 2f, half = (rr - l) / 2f * k;
+            int y = yb + r;
+            for (int x = (int)MathF.Floor(c - half) - 1; x <= (int)MathF.Ceiling(c + half) + 1; x++)
+            {
+                float xs = cs + (x - c) / k;
+                if (xs < l || xs > rr) continue;
+                float cov = Math.Clamp(Math.Min(xs - l + 0.5f, rr - xs + 0.5f), 0, 1);
+                Set(x, y, Lerp(px[y * W + x], Sample(xs, sy), cov));
+            }
+        }
+    }
+}
+
+// ---- 2c. The loose sheet rope under the sail's old corner (the page draws its own)
+{
+    var ropePath = Poly((304, 890), (330, 890), (330, 899), (303, 931), (293, 931), (297, 912));
+    ropePath.AddPath(Poly((296, 868), (308, 868), (308, 890), (299, 913), (285, 913), (285, 893)));
+    var rope = Mask(ropePath);
+    for (int y = 865; y < 935; y++)
+    for (int x = 285; x < 335; x++)
+    {
+        var a = rope[y * W + x];
+        if (a > 0) Set(x, y, Lerp(px[y * W + x], Paper(x, y), a / 255f));
     }
 }
 

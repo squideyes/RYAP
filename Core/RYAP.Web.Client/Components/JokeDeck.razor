@@ -1,4 +1,4 @@
-@* The ship: the joke is painted on its sail, the cannons deal the next one. *@
+@* The ship: the joke is painted on its sail, the cannons bring in the next one. *@
 <div class="voyage" @onkeydown="OnKeyDownAsync">
     <div class="scene">
         <img class="ship" src="images/ship.webp" width="1086" height="891"
@@ -18,11 +18,17 @@
 
                     @if (flipped)
                     {
-                        <button type="button" class="face back" @ref="back" disabled="@Busy" @onclick="FlipAsync">
-                            <span class="label" aria-hidden="true">A:</span>
-                            <span class="text @SizeClass(joke.Answer)"><span class="visually-hidden">Answer: </span>@KeepTogether(joke.Answer)</span>
-                            <span class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</span>
-                            <span class="hint">Tap to flip back ↺</span>
+                        <div class="face back" tabindex="-1" @ref="back">
+                            <p class="text @SizeClass(joke.Answer)">
+                                <span class="label" aria-hidden="true">A:</span>
+                                <span class="visually-hidden">Answer: </span>@KeepTogether(joke.Answer)
+                            </p>
+                            <p class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</p>
+                            <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" Note="@note" OnRate="RateAsync" />
+                        </div>
+                        <button type="button" class="chest" title="Back to the question" disabled="@Busy" @onclick="FlipAsync">
+                            <TreasureChest Open="true" />
+                            <span class="visually-hidden">Back to the question</span>
                         </button>
                     }
                     else
@@ -31,7 +37,8 @@
                                 disabled="@(!RendererInfo.IsInteractive || Busy)" @onclick="FlipAsync">
                             <span class="label" aria-hidden="true">Q:</span>
                             <span class="text @SizeClass(joke.Question)"><span class="visually-hidden">Question: </span>@KeepTogether(joke.Question)</span>
-                            <span class="hint">@(RendererInfo.IsInteractive ? "Tap to flip ↻" : "Hoisting the sail…")</span>
+                            <span class="visually-hidden">(open the chest for the answer)</span>
+                            <span class="chest"><TreasureChest /></span>
                         </button>
                     }
                 </div>
@@ -41,6 +48,12 @@
                     <span class="bundle"></span>
                     <Spar Boom="true" />
                 </div>
+
+                @* The sheet: a line from the boom's end down to the stern, stretching as it rises. *@
+                <svg class="sheet" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                    <path class="sheet-ink" d="M0 100 L10 0" />
+                    <path class="sheet-rope" d="M0 100 L10 0" />
+                </svg>
             </div>
 
             <button type="button" class="cannon port @(pressed == Side.Port ? "pressed" : null)" aria-label="Previous joke"
@@ -56,25 +69,17 @@
 
             @if (portShots > 0)
             {
-                <span @key="@($"port-{portShots}")" class="puff port" aria-hidden="true"></span>
+                <Smoke @key="@($"port-{portShots}")" Starboard="false" />
             }
             @if (starboardShots > 0)
             {
-                <span @key="@($"starboard-{starboardShots}")" class="puff starboard" aria-hidden="true"></span>
+                <Smoke @key="@($"starboard-{starboardShots}")" Starboard="true" />
             }
 
-            <span class="count" aria-live="polite">@(Index + 1) of @Jokes.Count</span>
+            <span class="count" aria-live="polite">
+                <span aria-hidden="true">@(Index + 1) / @Jokes.Count</span>
+                <span class="visually-hidden">Joke @(Index + 1) of @Jokes.Count</span>
+            </span>
         }
     </div>
-
-    @if (Jokes.Count > 0)
-    {
-        <div class="verdict @(flipped ? null : "stowed")" inert="@(!flipped)">
-            <StarRating Mine="MyStars" Rating="Current.Rating" Disabled="rating" OnRate="RateAsync" />
-            @if (note is not null)
-            {
-                <p class="note" role="status">@note</p>
-            }
-        </div>
-    }
 </div>

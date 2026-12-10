@@ -5,7 +5,6 @@
  */
 .voyage {
     display: grid;
-    gap: 6px;
 }
 
 .scene {
@@ -34,13 +33,16 @@
     text-align: center;
 }
 
-/* The sail, from the yard (top spar) down to the boom (bottom spar). */
+/*
+ * The sail, from the yard (top spar) to the boom (bottom spar): 644 x 414 of the picture,
+ * its foot high enough to clear the bowsprit.
+ */
 .rig {
     position: absolute;
     left: 29.282%;
     top: 15.713%;
     width: 59.300%;
-    height: 48.485%;
+    height: 46.465%;
     touch-action: pan-y;
 }
 
@@ -52,17 +54,17 @@
 .rig ::deep .yard-spar {
     position: absolute;
     left: -11.335%;
-    top: -5.093%;
+    top: -5.314%;
     width: 114.907%;
-    height: 14.815%;
+    height: 15.459%;
 }
 
 .boom {
     position: absolute;
     left: -3.416%;
-    top: 95.833%;
+    top: 95.652%;
     width: 104.969%;
-    height: 8.333%;
+    height: 8.696%;
 }
 
 .boom ::deep .boom-spar {
@@ -85,6 +87,34 @@
     opacity: 0;
 }
 
+/* The sheet, from the boom's end down to the stern rail: the box's diagonal is the rope. */
+.sheet {
+    position: absolute;
+    left: -3.649%;
+    width: 1.786%;
+    top: 100%;
+    bottom: -12.8%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.sheet-ink,
+.sheet-rope {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.sheet-ink {
+    stroke: var(--ink);
+    stroke-width: 4.5;
+}
+
+.sheet-rope {
+    stroke: #dcab4c;
+    stroke-width: 2.2;
+}
+
 .face {
     position: absolute;
     inset: 0;
@@ -94,7 +124,7 @@
     gap: 0.8cqi;
     width: 100%;
     margin: 0;
-    padding: 7.5% 6.5% 8.5% 7%;
+    padding: 10% 6.5% 10% 7%;
     font: inherit;
     color: var(--ink);
     text-align: left;
@@ -107,11 +137,11 @@
     outline-offset: -10px;
 }
 
-.face:enabled {
+.front:enabled {
     cursor: pointer;
 }
 
-.face:disabled {
+.front:disabled {
     cursor: progress;
 }
 
@@ -120,6 +150,10 @@
     font-weight: 700;
     line-height: 1;
     color: #d0282b;
+}
+
+.back .label {
+    font-size: 4.4cqi;
 }
 
 .text {
@@ -132,17 +166,60 @@
     font-size: 3.05cqi;
 }
 
-.hint {
-    margin-top: auto;
-    align-self: flex-end;
-    font-size: max(11px, 2.5cqi);
-    color: var(--ink-soft);
-}
-
 .byline {
     margin: 0;
     font-size: max(11px, 2.3cqi);
+    line-height: 1.35;
     color: var(--ink-soft);
+}
+
+/* The treasure chest: shut on the question (tap the sail), open on the answer (tap it). */
+.chest {
+    position: absolute;
+    right: 5.5%;
+    bottom: 9%;
+    display: block;
+    width: 7.5cqi;
+}
+
+button.chest {
+    width: 9cqi;
+    padding: 0.7cqi;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.front .chest {
+    animation: nudge 5s ease-in-out 2s infinite;
+    transform-origin: 50% 90%;
+}
+
+.front:hover .chest,
+button.chest:hover:not(:disabled) {
+    animation: none;
+    transform: rotate(-8deg) scale(1.1);
+}
+
+@keyframes nudge {
+    0%,
+    86%,
+    100% {
+        transform: none;
+    }
+
+    89% {
+        transform: rotate(-9deg);
+    }
+
+    92% {
+        transform: rotate(8deg);
+    }
+
+    95% {
+        transform: rotate(-4deg);
+    }
 }
 
 /* Tap: the sail rolls up onto the boom, then drops again, the other side out. */
@@ -152,6 +229,10 @@
 
 .furling .boom {
     animation: boom-up 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
+}
+
+.furling .sheet {
+    animation: sheet-up 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
 }
 
 .furling .bundle {
@@ -164,6 +245,10 @@
 
 .unfurling .boom {
     animation: boom-down 0.7s ease-out;
+}
+
+.unfurling .sheet {
+    animation: sheet-down 0.7s ease-out;
 }
 
 .unfurling .bundle {
@@ -193,29 +278,57 @@
 
 @keyframes boom-up {
     from {
-        top: 95.833%;
+        top: 95.652%;
     }
 
     to {
-        top: 4.5%;
+        top: 4.68%;
     }
 }
 
 @keyframes boom-down {
     from {
-        top: 4.5%;
+        top: 4.68%;
     }
 
     72% {
-        top: 95.833%;
+        top: 95.652%;
     }
 
     84% {
-        top: 93.2%;
+        top: 93%;
     }
 
     to {
-        top: 95.833%;
+        top: 95.652%;
+    }
+}
+
+@keyframes sheet-up {
+    from {
+        top: 100%;
+    }
+
+    to {
+        top: 9.03%;
+    }
+}
+
+@keyframes sheet-down {
+    from {
+        top: 9.03%;
+    }
+
+    72% {
+        top: 100%;
+    }
+
+    84% {
+        top: 97.35%;
+    }
+
+    to {
+        top: 100%;
     }
 }
 
@@ -318,62 +431,7 @@
     transition: transform 0.07s ease-in;
 }
 
-/* A puff of smoke from the muzzle that just fired. */
-.puff {
-    position: absolute;
-    top: 74.5%;
-    width: 11%;
-    aspect-ratio: 60 / 44;
-    pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'%3E%3Cg fill='%23fffaf0' stroke='%231d1d1b' stroke-width='2.5'%3E%3Ccircle cx='19' cy='26' r='12'/%3E%3Ccircle cx='33' cy='17' r='13'/%3E%3Ccircle cx='44' cy='28' r='11'/%3E%3Ccircle cx='29' cy='32' r='9'/%3E%3C/g%3E%3Cg fill='%23fffaf0'%3E%3Ccircle cx='19' cy='26' r='10.8'/%3E%3Ccircle cx='33' cy='17' r='11.8'/%3E%3Ccircle cx='44' cy='28' r='9.8'/%3E%3Ccircle cx='29' cy='32' r='7.8'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
-    opacity: 0;
-}
-
-.puff.port {
-    left: 16%;
-    transform-origin: 100% 50%;
-    animation: puff-port 0.75s ease-out;
-}
-
-.puff.starboard {
-    left: 73.5%;
-    transform-origin: 0 50%;
-    animation: puff-starboard 0.75s ease-out;
-}
-
-@keyframes puff-port {
-    from {
-        opacity: 1;
-        transform: scale(0.25);
-    }
-
-    35% {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
-        transform: translate(-25%, -18%) scale(1.25);
-    }
-}
-
-@keyframes puff-starboard {
-    from {
-        opacity: 1;
-        transform: scale(0.25);
-    }
-
-    35% {
-        opacity: 1;
-    }
-
-    to {
-        opacity: 0;
-        transform: translate(25%, -18%) scale(1.25);
-    }
-}
-
-/* "5 of 101", painted on the hull between the cannons. */
+/* "5 / 101", painted on the hull between the cannons. */
 .count {
     position: absolute;
     left: 49.17%;
@@ -386,33 +444,20 @@
     pointer-events: none;
 }
 
-/* The rating, once the punchline's showing. */
-.verdict {
-    display: grid;
-    justify-items: center;
-    gap: 2px;
-    padding-inline: 12px;
-}
-
-.verdict ::deep .rating {
-    justify-content: center;
-    text-align: center;
-}
-
-.verdict.stowed {
-    display: none;
-}
-
-.note {
-    margin: 0;
-    font-size: 0.9rem;
-    color: #2f6b35;
-}
-
 /* On a phone the sail is small: give its words a bigger share of it. */
 @container (max-width: 520px) {
+    .face {
+        padding-top: 9%;
+        padding-bottom: 8%;
+        gap: 0.6cqi;
+    }
+
     .label {
         font-size: 5.6cqi;
+    }
+
+    .back .label {
+        font-size: 4.6cqi;
     }
 
     .text {
@@ -423,7 +468,8 @@
         font-size: 3.8cqi;
     }
 
-    .back .hint {
+    /* No room for the summary line; a note after voting still shows. */
+    .back ::deep .summary:not(:has(.note)) {
         display: none;
     }
 }
