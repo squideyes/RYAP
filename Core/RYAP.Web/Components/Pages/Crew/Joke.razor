@@ -15,7 +15,7 @@
     @if (joke is null)
     {
         <h1>That joke's gone missing.</h1>
-        <p>There's no joke number @Id aboard. <a href="crew">Back to the hold</a></p>
+        <p>There's no joke number @Id aboard. <a href="crew">Haul back to the hold</a></p>
     }
     else
     {
@@ -69,10 +69,10 @@
             }
 
             <div class="crew-actions">
-                <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button">Save</button>
+                <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button">Stow it</button>
                 @if (joke.Status != JokeStatus.Approved)
                 {
-                    <button type="submit" name="Form.Action" value="@ApproveAction" class="sketch-button go">Save &amp; approve</button>
+                    <button type="submit" name="Form.Action" value="@ApproveAction" class="sketch-button go">Stow it &amp; set sail</button>
                 }
                 @if (joke.Status != JokeStatus.Rejected)
                 {
@@ -81,7 +81,7 @@
             </div>
         </EditForm>
 
-        <p><a href="crew?show=@Slug(joke.Status)">Back to the hold</a></p>
+        <p><a href="crew?show=@Slug(joke.Status)">Haul back to the hold</a></p>
     }
 </div>
 

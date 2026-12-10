@@ -72,6 +72,7 @@ builder.Services.AddOptions<KeyManagementOptions>()
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IValidator<Contribution>, ContributionValidator>();
 builder.Services.AddSingleton<IValidator<RatingRequest>, RatingRequestValidator>();
+builder.Services.AddSingleton<IValidator<ContactMessage>, ContactMessageValidator>();
 builder.Services.AddScoped<IJokeService, ServerJokeService>();
 
 // Email: Resend in production; locally, Aspire's Mailpit catches everything over SMTP.
@@ -102,7 +103,7 @@ else
 
 builder.Services.AddScoped<JokeModerator>();
 builder.Services.AddSingleton<ContactEmails>();
-builder.Services.AddSingleton<ContactThrottle>();
+builder.Services.AddScoped<IContactService, ServerContactService>();
 
 // Ratings: a signed voter cookie per browser, and a keyed fingerprint of its network.
 builder.Services.AddSingleton<VoterCookies>();
@@ -137,6 +138,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     AddPerIpPolicy(options, JokeEndpoints.ContributionPolicy, builder.Configuration.GetSection("Contributions"), 5, 10);
     AddPerIpPolicy(options, JokeEndpoints.RatingPolicy, builder.Configuration.GetSection("Ratings"), 60, 10);
+    AddPerIpPolicy(options, ContactEndpoints.MessagePolicy, builder.Configuration.GetSection("Messages"), 3, 60);
 });
 
 var app = builder.Build();
@@ -204,6 +206,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapJokeEndpoints();
+app.MapContactEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(RYAP.Web.Client._Imports).Assembly);

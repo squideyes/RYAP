@@ -38,9 +38,9 @@
                         @* Along the foot of the sail: the rating, level with the chest. *@
                         <div class="foot">
                             <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" Note="@note" OnRate="RateAsync" />
-                            <button type="button" class="chest" title="Back to the question" disabled="@Busy" @onclick="FlipAsync">
+                            <button type="button" class="chest" title="Shut the chest" disabled="@Busy" @onclick="FlipAsync">
                                 <TreasureChest Open="true" />
-                                <span class="visually-hidden">Back to the question</span>
+                                <span class="visually-hidden">Shut the chest (back to the question)</span>
                             </button>
                         </div>
                     }
@@ -65,12 +65,12 @@
                 </div>
             </div>
 
-            <button type="button" class="cannon port @(pressed == Side.Port ? "pressed" : null)" aria-label="Previous joke"
+            <button type="button" class="cannon port @(pressed == Side.Port ? "pressed" : null)" aria-label="Fire to port (previous joke)"
                     disabled="@(!RendererInfo.IsInteractive)" @onclick="PreviousAsync"
                     @onpointerdown="() => Press(Side.Port)" @onpointerup="Release" @onpointerleave="Release" @onpointercancel="Release">
                 <span class="barrel"><img src="images/cannon-port.webp" width="142" height="90" alt="" /></span>
             </button>
-            <button type="button" class="cannon starboard @(pressed == Side.Starboard ? "pressed" : null)" aria-label="Next joke"
+            <button type="button" class="cannon starboard @(pressed == Side.Starboard ? "pressed" : null)" aria-label="Fire to starboard (next joke)"
                     disabled="@(!RendererInfo.IsInteractive)" @onclick="NextAsync"
                     @onpointerdown="() => Press(Side.Starboard)" @onpointerup="Release" @onpointerleave="Release" @onpointercancel="Release">
                 <span class="barrel"><img src="images/cannon-starboard.webp" width="137" height="84" alt="" /></span>

@@ -1,0 +1,50 @@
+@* Help with the site: reading, rating, sending, fixing, and who to tell when it breaks. *@
+
+<div class="small-print">
+    <h3>Reading the jokes</h3>
+    <p>
+        Each joke starts with its question. Open the treasure chest for the punchline, and fire the cannons
+        (left or right) for the previous or next joke. Or <SheetLink Class="link-button" Href="jokes" OnOpen="() => OnOpen.InvokeAsync(Sheet.AllJokes)">see 'em all in a list</SheetLink>
+        to search them by words, rating or year.
+    </p>
+
+    <h3>Rating a joke</h3>
+    <p>
+        Give a joke one to five stars, or a skull if it deserves to walk the plank. Change your mind and your
+        new rating replaces the old one. Ratings need cookies, so if your browser blocks them you can still read
+        the jokes but not rate them. The <SheetLink Class="link-button" Href="cookies" OnOpen="() => OnOpen.InvokeAsync(Sheet.Cookies)">Cookies</SheetLink>
+        sheet says what they hold.
+    </p>
+
+    <h3>Sending a joke</h3>
+    <p>
+        Use <SheetLink Class="link-button" Href="contribute" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contribute)">Add yer joke</SheetLink>.
+        The crew reads each one before it goes on the site, and you'll get an email to say it's arrived, and
+        usually another when the crew has decided. If it hasn't turned up after a few weeks,
+        <SheetLink Class="link-button" Href="contact" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contact)">toss us a bottle</SheetLink>.
+    </p>
+
+    <h3>Fixing or removing your joke</h3>
+    <p>
+        Spotted a typo in your joke, or want it (or your name) taken down?
+        <SheetLink Class="link-button" Href="contact" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contact)">Toss us a bottle</SheetLink>
+        from the address you used, and the crew will sort it.
+    </p>
+
+    <h3>Something's broken</h3>
+    <p>
+        Tell us what you were doing, what went wrong, and which browser and device you were on, through
+        <SheetLink Class="link-button" Href="contact" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contact)">Contact</SheetLink>.
+    </p>
+
+    <h3>Supporting the ship</h3>
+    <p>
+        The best support is a laugh passed on: share the site with your mateys. And if you like the drawings,
+        Marie's studio is at <a href="https://chiment.com" target="_blank" rel="noopener">chiment.com</a>.
+    </p>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<Sheet> OnOpen { get; set; }
+}

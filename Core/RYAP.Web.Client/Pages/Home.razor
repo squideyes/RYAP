@@ -2,9 +2,15 @@
 @page "/about"
 @page "/contribute"
 @page "/jokes"
+@page "/support"
+@page "/contact"
+@page "/privacy"
+@page "/cookies"
+@page "/terms"
 @rendermode InteractiveWebAssembly
 @inject IJokeService JokeService
 @inject NavigationManager Navigation
+@implements IDisposable
 
 <PageTitle>@PageTitle</PageTitle>
 
@@ -27,6 +33,36 @@
             <AllJokes Jokes="Jokes" OnPick="Unfurl" />
         </Modal>
         break;
+
+    case Sheet.Support:
+        <Modal Title="Need a hand, matey?" OnClose="Close">
+            <SupportSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Contact:
+        <Modal Title="Send a message in a bottle" OnClose="Close">
+            <ContactSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Privacy:
+        <Modal Title="What we keep in the hold" OnClose="Close">
+            <PrivacySheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Cookies:
+        <Modal Title="Cookies (not the ship's biscuits)" OnClose="Close">
+            <CookiesSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Terms:
+        <Modal Title="The ship's articles" OnClose="Close">
+            <TermsSheet />
+        </Modal>
+        break;
 }
 
 <div class="stage" inert="@(modal != Sheet.None)">
@@ -37,7 +73,7 @@
         <p class="tagline">Unfurl a joke, have a laugh, rate it, then pass it on.</p>
         <nav class="actions" aria-label="More">
             <SheetLink Class="sketch-button go" Href="contribute" OnOpen="() => Open(Sheet.Contribute)">✎ Add yer joke</SheetLink>
-            <SheetLink Class="sketch-button" Href="about" OnOpen="() => Open(Sheet.About)">About</SheetLink>
+            <SheetLink Class="sketch-button" Href="about" OnOpen="() => Open(Sheet.About)">Who be we?</SheetLink>
         </nav>
     </header>
 
@@ -71,14 +107,6 @@
 </div>
 
 @code {
-    private enum Sheet
-    {
-        None,
-        About,
-        Contribute,
-        AllJokes
-    }
-
     private Sheet modal;
     private int index;
 
@@ -95,23 +123,48 @@
         Sheet.About => "About - R-You A Pirate",
         Sheet.Contribute => "Contribute - R-You A Pirate",
         Sheet.AllJokes => "All the jokes - R-You A Pirate",
+        Sheet.Support => "Support - R-You A Pirate",
+        Sheet.Contact => "Contact - R-You A Pirate",
+        Sheet.Privacy => "Privacy - R-You A Pirate",
+        Sheet.Cookies => "Cookies - R-You A Pirate",
+        Sheet.Terms => "Terms - R-You A Pirate",
         _ => "R-You A Pirate"
     };
 
     protected override async Task OnInitializedAsync()
     {
-        // /about, /contribute and /jokes are this page with that sheet already open.
-        modal = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').ToLowerInvariant() switch
-        {
-            "about" => Sheet.About,
-            "contribute" => Sheet.Contribute,
-            "jokes" => Sheet.AllJokes,
-            _ => Sheet.None
-        };
+        // /about, /contribute, /privacy and the rest are this page with that sheet already open.
+        modal = SheetAt(Navigation.Uri);
+
+        // The footer's links are plain links in the layout: when one lands back on this page,
+        // open its sheet over the deck.
+        Navigation.LocationChanged += OnLocationChanged;
 
         Jokes ??= [.. await JokeService.GetShuffledJokesAsync(CancellationToken.None)];
         MyRatings ??= new(await JokeService.GetMyRatingsAsync(CancellationToken.None));
     }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (SheetAt(e.Location) is not Sheet.None and var sheet)
+            _ = InvokeAsync(() => { modal = sheet; StateHasChanged(); });
+    }
+
+    private Sheet SheetAt(string uri) =>
+        Navigation.ToBaseRelativePath(uri).Split('?', '#')[0].TrimEnd('/').ToLowerInvariant() switch
+        {
+            "about" => Sheet.About,
+            "contribute" => Sheet.Contribute,
+            "jokes" => Sheet.AllJokes,
+            "support" => Sheet.Support,
+            "contact" => Sheet.Contact,
+            "privacy" => Sheet.Privacy,
+            "cookies" => Sheet.Cookies,
+            "terms" => Sheet.Terms,
+            _ => Sheet.None
+        };
 
     private void Open(Sheet sheet) => modal = sheet;
 

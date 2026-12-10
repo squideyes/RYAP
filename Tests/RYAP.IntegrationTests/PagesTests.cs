@@ -51,11 +51,13 @@ public sealed class PagesTests : IAsyncLifetime
     [InlineData("/privacy", "What we keep in the hold")]
     [InlineData("/cookies", "ryap-voter")]
     [InlineData("/terms", "The ship's articles")]
-    public async Task SmallPrint_IsThere(string path, string expected)
+    public async Task SmallPrint_PrerendersTheDeckWithThatSheetOpen(string path, string expected)
     {
-        var html = await client.GetStringAsync(path, Token);
+        var html = WebUtility.HtmlDecode(await client.GetStringAsync(path, Token));
 
+        html.ShouldContain("role=\"dialog\"");
         html.ShouldContain(expected);
+        html.ShouldContain($"1 / {Paths.SeededJokeCount}");
     }
 
     [Fact]

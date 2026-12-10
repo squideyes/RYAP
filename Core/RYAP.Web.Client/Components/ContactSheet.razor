@@ -1,0 +1,92 @@
+@* A message to the crew, sent on by email with the sender as the reply address. *@
+@inject IContactService Contact
+
+<div class="small-print">
+    @if (sent)
+    {
+        <p class="crew-message good" role="status">Yer bottle's away! If it needs an answer, the crew will write back.</p>
+    }
+    else
+    {
+        <p>
+            A question, a joke that needs fixing, or one of yours you'd like taken down: write to the crew here.
+            To send a new joke, use <SheetLink Class="link-button" Href="contribute" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contribute)">Add yer joke</SheetLink> instead.
+        </p>
+
+        <EditForm Model="message" OnValidSubmit="SendAsync" FormName="contact" class="site-form">
+            <DataAnnotationsValidator />
+
+            <div class="field-pair">
+                <div class="field">
+                    <label for="contact-name">Your name</label>
+                    <InputText id="contact-name" @bind-Value="message.Name" autocomplete="name" />
+                    <ValidationMessage For="() => message.Name" />
+                </div>
+
+                <div class="field">
+                    <label for="contact-email">Your email</label>
+                    <InputText id="contact-email" type="email" @bind-Value="message.Email" autocomplete="email" />
+                    <ValidationMessage For="() => message.Email" />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="contact-message">Message</label>
+                <InputTextArea id="contact-message" rows="6" @bind-Value="message.Message" />
+                <ValidationMessage For="() => message.Message" />
+            </div>
+
+            <div class="website" aria-hidden="true">
+                <label for="contact-website">Website</label>
+                <InputText id="contact-website" tabindex="-1" autocomplete="off" @bind-Value="message.Website" />
+            </div>
+
+            <p class="hint">
+                The crew sees your name and email so they can reply. The
+                <SheetLink Class="link-button" Href="privacy" OnOpen="() => OnOpen.InvokeAsync(Sheet.Privacy)">Privacy</SheetLink> sheet says more.
+            </p>
+
+            @if (problem is not null)
+            {
+                <p class="validation-message" role="alert">@problem</p>
+            }
+
+            <button type="submit" class="sketch-button go" disabled="@(busy || !RendererInfo.IsInteractive)">Cast the bottle adrift</button>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private ContactMessage message = new();
+    private bool busy;
+    private bool sent;
+    private string? problem;
+
+    [Parameter]
+    public EventCallback<Sheet> OnOpen { get; set; }
+
+    private async Task SendAsync()
+    {
+        busy = true;
+        problem = null;
+
+        try
+        {
+            var result = await Contact.SendAsync(message, CancellationToken.None);
+
+            sent = result == ContactResult.Sent;
+            problem = result switch
+            {
+                ContactResult.Sent => null,
+                ContactResult.Invalid => "Something in there didn't pass muster. Check each field and try again.",
+                ContactResult.TooMany => "Ye've sent a few bottles already. Give the crew an hour to catch up.",
+                ContactResult.Unavailable => "The bottles aren't reaching anyone just now. Please try again another day.",
+                _ => "The bottle sank on the way. Please try again in a while."
+            };
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

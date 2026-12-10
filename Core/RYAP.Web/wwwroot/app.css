@@ -478,8 +478,14 @@ p {
     margin-bottom: 6px;
 }
 
-.small-print .return {
-    margin: 1.4em 0 0;
+.small-print h3 {
+    margin: 1.1em 0 0.3em;
+    font-size: 1.1rem;
+    color: var(--red);
+}
+
+.small-print > :first-child {
+    margin-top: 0;
 }
 
 .table-wrap {

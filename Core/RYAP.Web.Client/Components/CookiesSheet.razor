@@ -1,10 +1,6 @@
-@page "/cookies"
+@* Every cookie the site sets, and why. Keep it in step with VoterCookies, antiforgery and the crew cookie. *@
 
-<PageTitle>Cookies - R-You A Pirate</PageTitle>
-
-<div class="paper-page small-print">
-    <h1>Cookies (not the ship's biscuits)</h1>
-
+<div class="small-print">
     <p>
         The site uses a few cookies, each needed for something you do here, so it doesn't ask first. None of
         them is for advertising, tracking or analytics, and none is shared with anyone else.
@@ -27,7 +23,7 @@
                 </tr>
                 <tr>
                     <td><code>.AspNetCore.Antiforgery.…</code></td>
-                    <td>Set on pages with a form (Contact, crew sign-in), so another site can't send the form in your name.</td>
+                    <td>Set where there's a form, so another site can't send it in your name.</td>
                     <td>Until you close the browser</td>
                 </tr>
                 <tr>
@@ -41,10 +37,14 @@
 
     <p>
         If you block cookies you can still read every joke; you just can't rate them. Clearing them starts you
-        afresh as a new visitor. The <a href="privacy">Privacy</a> page says what's kept with a rating.
+        afresh as a new visitor. The <SheetLink Class="link-button" Href="privacy" OnOpen="() => OnOpen.InvokeAsync(Sheet.Privacy)">Privacy</SheetLink>
+        sheet says what's kept with a rating.
     </p>
 
     <p class="hint">Last updated 10 December 2026.</p>
-
-    <p class="return"><a href="">Return to the ship</a></p>
 </div>
+
+@code {
+    [Parameter]
+    public EventCallback<Sheet> OnOpen { get; set; }
+}
