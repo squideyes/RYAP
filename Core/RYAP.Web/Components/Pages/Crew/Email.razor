@@ -14,7 +14,7 @@
     @if (kind is not { } k)
     {
         <h1>No such email.</h1>
-        <p><a href="crew/emails">Back to the emails</a></p>
+        <p><a href="crew/emails">Back to the message bottles</a></p>
     }
     else
     {
@@ -28,17 +28,17 @@
         <EditForm Model="Form" FormName="email" OnValidSubmit="SubmitAsync" class="crew-form">
             <DataAnnotationsValidator />
 
-            <p class="field">
+            <div class="field">
                 <label for="subject">Subject</label>
                 <InputText id="subject" @bind-Value="Form!.Subject" />
                 <ValidationMessage For="() => Form!.Subject" />
-            </p>
+            </div>
 
-            <p class="field">
+            <div class="field">
                 <label for="body">Message</label>
                 <InputTextArea id="body" rows="14" @bind-Value="Form!.Body" />
                 <ValidationMessage For="() => Form!.Body" />
-            </p>
+            </div>
 
             <p class="hint">A blank line starts a new paragraph. Links become clickable on their own.</p>
 
@@ -46,7 +46,7 @@
                 <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button go">Save</button>
                 @if (custom)
                 {
-                    <button type="submit" name="Form.Action" value="@ResetAction" class="sketch-button">Back to the standard wording</button>
+                    <button type="submit" name="Form.Action" value="@ResetAction" class="sketch-button">Restore the ship's wording</button>
                 }
             </div>
         </EditForm>
@@ -67,7 +67,7 @@
             @((MarkupString)preview.Html)
         </div>
 
-        <p><a href="crew/emails">Back to the emails</a></p>
+        <p><a href="crew/emails">Back to the message bottles</a></p>
     }
 </div>
 
@@ -128,7 +128,7 @@
         if (Form.Action == ResetAction)
         {
             await Templates.ResetAsync(k, cancellationToken);
-            message = "Back to the standard wording.";
+            message = "The ship's wording be restored.";
         }
         else
         {

@@ -46,6 +46,37 @@ public sealed class PagesTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("/support", "Need a hand, matey?")]
+    [InlineData("/contact", "Send a message in a bottle")]
+    [InlineData("/privacy", "What we keep in the hold")]
+    [InlineData("/cookies", "ryap-voter")]
+    [InlineData("/terms", "The ship's articles")]
+    public async Task SmallPrint_IsThere(string path, string expected)
+    {
+        var html = await client.GetStringAsync(path, Token);
+
+        html.ShouldContain(expected);
+    }
+
+    [Fact]
+    public async Task Footer_LinksToTheSmallPrintAndTheCrew()
+    {
+        var html = await client.GetStringAsync("/", Token);
+
+        foreach (var page in new[] { "support", "contact", "privacy", "cookies", "terms", "crew" })
+            html.ShouldContain($"href=\"{page}\"");
+    }
+
+    [Fact]
+    public async Task CrewSignIn_HasAShowPasswordButton()
+    {
+        var html = await client.GetStringAsync("/crew/login", Token);
+
+        html.ShouldContain("data-reveal=\"password\"");
+        html.ShouldContain("site.js");
+    }
+
+    [Theory]
     [InlineData("/Home/Index", "/")]
     [InlineData("/Home", "/")]
     [InlineData("/Home/Contribute", "/contribute")]

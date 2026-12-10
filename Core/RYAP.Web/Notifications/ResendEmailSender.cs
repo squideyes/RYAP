@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 
 namespace RYAP.Web.Notifications;
@@ -22,7 +23,7 @@ internal sealed partial class ResendEmailSender(
         using var request = new HttpRequestMessage(HttpMethod.Post, "emails")
         {
             Content = JsonContent.Create(new ResendEmail(
-                message.From, [message.To], message.Subject, message.Html, message.Text))
+                message.From, [message.To], message.Subject, message.Html, message.Text, message.ReplyTo))
         };
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", options.Value.ResendApiKey);
@@ -41,7 +42,9 @@ internal sealed partial class ResendEmailSender(
         return false;
     }
 
-    private sealed record ResendEmail(string From, string[] To, string Subject, string Html, string Text);
+    private sealed record ResendEmail(
+        string From, string[] To, string Subject, string Html, string Text,
+        [property: JsonPropertyName("reply_to"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReplyTo);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Resend refused an email with status {StatusCode}: {Body}")]
     private static partial void LogRefused(ILogger logger, int statusCode, string body);

@@ -13,5 +13,8 @@ public enum EmailKind
     Approved,
 
     /// <summary>To the teller: the joke won't be shown.</summary>
-    Rejected
+    Rejected,
+
+    /// <summary>To the crew: someone wrote in from the Contact page.</summary>
+    Message
 }

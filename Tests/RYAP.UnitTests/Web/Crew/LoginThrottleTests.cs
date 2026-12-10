@@ -57,11 +57,4 @@ public sealed class LoginThrottleTests
         for (var i = 0; i < LoginThrottle.MaxFailures; i++)
             throttle.Failed(address);
     }
-
-    private sealed class MovableClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = TestClock.DefaultNow;
-
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
 }

@@ -12,6 +12,9 @@ public static class EmailTemplates
     public const string RejectUrl = "RejectUrl";
     public const string EditUrl = "EditUrl";
     public const string LinkDays = "LinkDays";
+    public const string SenderName = "SenderName";
+    public const string SenderEmail = "SenderEmail";
+    public const string Message = "Message";
 
     private static readonly (string Name, string Meaning)[] Common =
     [
@@ -30,20 +33,30 @@ public static class EmailTemplates
         EmailKind.NewJoke => "To the crew, when a joke is sent in",
         EmailKind.Received => "To the teller, when their joke is sent in",
         EmailKind.Approved => "To the teller, when their joke goes on the site",
-        EmailKind.Rejected => "To the teller, when their joke is turned away",
+        EmailKind.Rejected => "To the teller, when their joke is keelhauled",
+        EmailKind.Message => "To the crew, when someone writes in from the Contact page",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
     };
 
-    public static IReadOnlyList<(string Name, string Meaning)> Placeholders(EmailKind kind) => kind == EmailKind.NewJoke
-        ?
+    public static IReadOnlyList<(string Name, string Meaning)> Placeholders(EmailKind kind) => kind switch
+    {
+        EmailKind.NewJoke =>
         [
             .. Common,
             (ApproveUrl, "a link that approves the joke (after a confirm)"),
             (RejectUrl, "a link that rejects the joke (after a confirm)"),
             (EditUrl, "the joke in the crew's quarters, to edit it first"),
             (LinkDays, "how many days the approve and reject links work")
-        ]
-        : Common;
+        ],
+        EmailKind.Message =>
+        [
+            (SenderName, "who wrote in"),
+            (SenderEmail, "their email address (replying to the email goes there too)"),
+            (Message, "what they wrote"),
+            (SiteUrl, "the site's address")
+        ],
+        _ => Common
+    };
 
     public static EmailTemplate Default(EmailKind kind) => kind switch
     {
@@ -107,6 +120,16 @@ public static class EmailTemplates
 
             Marie, R-You A Pirate
             {{SiteUrl}}
+            """),
+
+        EmailKind.Message => new(
+            "A message in a bottle from {{SenderName}}",
+            """
+            {{SenderName}} ({{SenderEmail}}) wrote in from the Contact page:
+
+            {{Message}}
+
+            Reply to this email to answer them.
             """),
 
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)

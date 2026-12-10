@@ -29,6 +29,10 @@ internal sealed partial class SmtpEmailSender(
 
         mime.From.Add(MailboxAddress.Parse(message.From));
         mime.To.Add(MailboxAddress.Parse(message.To));
+
+        if (message.ReplyTo is { Length: > 0 } replyTo)
+            mime.ReplyTo.Add(MailboxAddress.Parse(replyTo));
+
         mime.MessageId = $"{message.IdempotencyKey}@ryap";
 
         using var client = new SmtpClient();

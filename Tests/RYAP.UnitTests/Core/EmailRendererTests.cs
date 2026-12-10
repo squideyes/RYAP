@@ -51,6 +51,17 @@ public sealed class EmailRendererTests
     }
 
     [Fact]
+    public void Render_KeepsAValuesOwnLineBreaksInTheHtml()
+    {
+        var email = EmailRenderer.Render(new("Hi", "{{Message}}"), new Dictionary<string, string>
+        {
+            [EmailTemplates.Message] = "Ahoy,\r\nme joke has a typo.\n\nThanks!"
+        });
+
+        email.Html.ShouldContain("<p>Ahoy,<br>me joke has a typo.</p><p>Thanks!</p>");
+    }
+
+    [Fact]
     public void Render_KeepsTheSubjectOnOneLine()
     {
         var email = EmailRenderer.Render(new("{{Question}}", "x"), new Dictionary<string, string>
@@ -66,6 +77,7 @@ public sealed class EmailRendererTests
     [InlineData(EmailKind.Received)]
     [InlineData(EmailKind.Approved)]
     [InlineData(EmailKind.Rejected)]
+    [InlineData(EmailKind.Message)]
     public void Default_UsesOnlyPlaceholdersItsKindOffers(EmailKind kind)
     {
         var offered = EmailTemplates.Placeholders(kind).Select(p => p.Name).ToDictionary(name => name, _ => "x");

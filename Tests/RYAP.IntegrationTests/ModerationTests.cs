@@ -85,7 +85,7 @@ public sealed class ModerationTests : IAsyncLifetime
 
         var done = await ConfirmAsync(reject, await client.GetStringAsync(reject, Token));
 
-        done.ShouldContain("Rejected.");
+        done.ShouldContain("Keelhauled!");
         (await PublishedQuestionsAsync()).ShouldNotContain(Question);
     }
 

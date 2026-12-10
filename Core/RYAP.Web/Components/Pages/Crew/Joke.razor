@@ -15,7 +15,7 @@
     @if (joke is null)
     {
         <h1>That joke's gone missing.</h1>
-        <p>There's no joke number @Id aboard. <a href="crew">Back to the jokes</a></p>
+        <p>There's no joke number @Id aboard. <a href="crew">Back to the hold</a></p>
     }
     else
     {
@@ -29,30 +29,30 @@
         <EditForm Model="Form" FormName="joke" OnValidSubmit="SubmitAsync" class="crew-form">
             <DataAnnotationsValidator />
 
-            <p class="field">
+            <div class="field">
                 <label for="question">Question</label>
                 <InputTextArea id="question" rows="2" @bind-Value="Form!.Question" />
                 <ValidationMessage For="() => Form!.Question" />
-            </p>
+            </div>
 
-            <p class="field">
+            <div class="field">
                 <label for="answer">Answer</label>
                 <InputTextArea id="answer" rows="3" @bind-Value="Form!.Answer" />
                 <ValidationMessage For="() => Form!.Answer" />
-            </p>
+            </div>
 
             <div class="field-pair">
-                <p class="field">
+                <div class="field">
                     <label for="name">Told by</label>
                     <InputText id="name" @bind-Value="Form!.AuthorName" />
                     <ValidationMessage For="() => Form!.AuthorName" />
-                </p>
+                </div>
 
-                <p class="field">
+                <div class="field">
                     <label for="location">From</label>
                     <InputText id="location" @bind-Value="Form!.AuthorLocation" />
                     <ValidationMessage For="() => Form!.AuthorLocation" />
-                </p>
+                </div>
             </div>
 
             <p class="hint">
@@ -64,7 +64,7 @@
             {
                 <p class="check">
                     <InputCheckbox id="tell" @bind-Value="Form!.TellAuthor" />
-                    <label for="tell">Let the teller know by email when I approve or reject it</label>
+                    <label for="tell">Let the teller know by email when I approve or keelhaul it</label>
                 </p>
             }
 
@@ -76,12 +76,12 @@
                 }
                 @if (joke.Status != JokeStatus.Rejected)
                 {
-                    <button type="submit" name="Form.Action" value="@RejectAction" class="sketch-button stop">Reject</button>
+                    <button type="submit" name="Form.Action" value="@RejectAction" class="sketch-button stop">Keelhaul it</button>
                 }
             </div>
         </EditForm>
 
-        <p><a href="crew?show=@Slug(joke.Status)">Back to the list</a></p>
+        <p><a href="crew?show=@Slug(joke.Status)">Back to the hold</a></p>
     }
 </div>
 
@@ -171,7 +171,7 @@
     private static string StatusText(JokeStatus status) => status switch
     {
         JokeStatus.Approved => "on the site",
-        JokeStatus.Rejected => "turned away",
+        JokeStatus.Rejected => "keelhauled",
         _ => "waiting"
     };
 

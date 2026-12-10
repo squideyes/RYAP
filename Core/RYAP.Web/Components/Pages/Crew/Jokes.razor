@@ -47,7 +47,7 @@
     [
         (JokeStatus.Submitted, "Waiting"),
         (JokeStatus.Approved, "On the site"),
-        (JokeStatus.Rejected, "Turned away")
+        (JokeStatus.Rejected, "Keelhauled")
     ];
 
     private IReadOnlyList<ModeratedJoke> all = [];
@@ -64,7 +64,7 @@
     {
         JokeStatus.Submitted => "Nothing waiting. Calm seas.",
         JokeStatus.Approved => "No jokes on the site yet.",
-        _ => "Nothing's been turned away."
+        _ => "Nobody's been keelhauled. Yet."
     };
 
     protected override async Task OnInitializedAsync()

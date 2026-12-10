@@ -25,9 +25,10 @@ public static partial class EmailRenderer
 
     private static string Html(string body, IReadOnlyDictionary<string, string> values)
     {
-        // Encode the wording and the values separately, so a value can't inject markup.
+        // Encode the wording and the values separately, so a value can't inject markup. A value's
+        // own line breaks (a Contact message's, say) stay, as line breaks and paragraphs.
         var encoded = Fill(WebUtility.HtmlEncode(body.ReplaceLineEndings("\n").Trim()), values,
-            value => WebUtility.HtmlEncode(value.ReplaceLineEndings(" ")));
+            value => WebUtility.HtmlEncode(value.ReplaceLineEndings("\n")));
 
         var html = new StringBuilder("<div style=\"font-family:Georgia,serif;font-size:16px;line-height:1.5;color:#1d1d1b\">");
 

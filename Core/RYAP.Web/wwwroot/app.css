@@ -319,13 +319,16 @@ p {
 }
 
 .crew-form .field,
-.crew-login .field {
+.crew-login .field,
+.site-form .field {
     display: grid;
     gap: 4px;
+    margin: 0 0 14px;
 }
 
 .crew-form label,
-.crew-login label {
+.crew-login label,
+.site-form label {
     font-weight: 700;
 }
 
@@ -335,7 +338,9 @@ p {
 
 .crew-form input:not([type="checkbox"]),
 .crew-form textarea,
-.crew-login input {
+.crew-login input,
+.site-form input,
+.site-form textarea {
     width: 100%;
     padding: 8px 10px;
     font: inherit;
@@ -346,7 +351,8 @@ p {
     border-radius: 6px;
 }
 
-.crew-form textarea {
+.crew-form textarea,
+.site-form textarea {
     resize: vertical;
 }
 
@@ -432,4 +438,81 @@ p {
 .paper-page h2 {
     margin: 1.2em 0 0.4em;
     font-size: 1.3rem;
+}
+
+/* A password box with a Show/Hide button tucked inside its right end. */
+.password-box {
+    position: relative;
+    display: block;
+}
+
+.crew-login .password-box input {
+    padding-right: 4.5em;
+}
+
+.password-box .reveal {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    padding: 3px 10px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--gold);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.password-box .reveal:hover {
+    background: #f6d77a;
+}
+
+/* Support, Contact, Privacy, Cookies, Terms: the small print, still on paper. */
+.small-print ul {
+    padding-left: 1.2em;
+}
+
+.small-print li {
+    margin-bottom: 6px;
+}
+
+.small-print .return {
+    margin: 1.4em 0 0;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.small-print table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.small-print th,
+.small-print td {
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #d8cfb8;
+}
+
+.small-print th {
+    border-bottom: 2px solid var(--ink);
+}
+
+.small-print code {
+    white-space: nowrap;
+}
+
+/* The honeypot: off-screen for people, still there for bots that fill in every field. */
+.site-form .website {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
 }

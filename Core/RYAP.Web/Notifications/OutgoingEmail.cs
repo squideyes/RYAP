@@ -10,4 +10,5 @@ internal sealed record OutgoingEmail(
     EmailKind Kind,
     string To,
     IReadOnlyDictionary<string, string> Values,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    string? ReplyTo = null);

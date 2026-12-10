@@ -12,13 +12,33 @@
     color: var(--ink-soft);
 }
 
-/* A quiet way in for the crew; everyone else can ignore it. */
-.crew-link a {
+.site-footer p {
+    margin: 0 0 6px;
+}
+
+/* The usual small print, on one quiet line under the copyright. */
+.site-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-links li + li::before {
+    content: "\00b7";
+    padding: 0 0.5em;
+}
+
+.site-links a {
     color: var(--ink-soft);
     text-decoration: none;
 }
 
-.crew-link a:hover {
+.site-links a:hover,
+.site-links a:focus-visible {
+    color: var(--red);
     text-decoration: underline;
 }
 

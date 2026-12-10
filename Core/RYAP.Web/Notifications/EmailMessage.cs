@@ -6,4 +6,5 @@ internal sealed record EmailMessage(
     string Subject,
     string Html,
     string Text,
-    string IdempotencyKey);
+    string IdempotencyKey,
+    string? ReplyTo = null);

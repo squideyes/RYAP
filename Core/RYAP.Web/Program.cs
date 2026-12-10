@@ -17,6 +17,7 @@ using RYAP.Web;
 using RYAP.Web.Admin;
 using RYAP.Web.Api;
 using RYAP.Web.Components;
+using RYAP.Web.Contact;
 using RYAP.Web.Crew;
 using RYAP.Web.Moderation;
 using RYAP.Web.Notifications;
@@ -100,6 +101,8 @@ else
 }
 
 builder.Services.AddScoped<JokeModerator>();
+builder.Services.AddSingleton<ContactEmails>();
+builder.Services.AddSingleton<ContactThrottle>();
 
 // Ratings: a signed voter cookie per browser, and a keyed fingerprint of its network.
 builder.Services.AddSingleton<VoterCookies>();

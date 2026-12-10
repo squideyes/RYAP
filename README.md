@@ -67,7 +67,9 @@ Locally, `appsettings.Development.json` has a test member: `crew` / `walk-the-pl
 ## Emails
 
 New jokes email the crew (`Notifications:To`) with approve and reject links; the teller gets
-a thank-you, and later word of the crew's decision. Emails go out once `Notifications:From`,
+a thank-you, and later word of the crew's decision. Messages from the Contact page (`/contact`)
+go to the crew too, with the sender as the reply address; each address may send three an hour.
+The crew can reword every one of these emails at `/crew/emails`. Emails go out once `Notifications:From`,
 `Notifications:SiteUrl` and a way to send are set: `Notifications:ResendApiKey` in production,
 or the Mailpit server Aspire runs locally.
 

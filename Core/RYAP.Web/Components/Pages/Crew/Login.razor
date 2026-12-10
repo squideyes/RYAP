@@ -16,17 +16,21 @@
     <EditForm Model="Form" FormName="come-aboard" OnValidSubmit="ComeAboardAsync">
         <DataAnnotationsValidator />
 
-        <p class="field">
+        <div class="field">
             <label for="user-name">Name</label>
             <InputText id="user-name" @bind-Value="Form!.UserName" autocomplete="username" autocapitalize="none" spellcheck="false" />
             <ValidationMessage For="() => Form!.UserName" />
-        </p>
+        </div>
 
-        <p class="field">
+        <div class="field">
             <label for="password">Password</label>
-            <InputText id="password" type="password" @bind-Value="Form!.Password" autocomplete="current-password" />
+            <span class="password-box">
+                <InputText id="password" type="password" @bind-Value="Form!.Password" autocomplete="current-password" />
+                <button type="button" class="reveal" data-reveal="password" aria-controls="password"
+                        aria-label="Show password">Show</button>
+            </span>
             <ValidationMessage For="() => Form!.Password" />
-        </p>
+        </div>
 
         @if (problem is not null)
         {
@@ -36,7 +40,7 @@
         <button type="submit" class="sketch-button go">Come aboard</button>
     </EditForm>
 
-    <p><a href="">Back to the jokes</a></p>
+    <p><a href="">Return to the ship</a></p>
 </div>
 
 @code {
