@@ -11,11 +11,7 @@ public sealed class RatingEndpointsTests : IAsyncLifetime
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public ValueTask InitializeAsync()
-    {
-        client = factory.CreateClient();
-        return ValueTask.CompletedTask;
-    }
+    public async ValueTask InitializeAsync() => client = await BrowserAsync();
 
     public async ValueTask DisposeAsync()
     {
@@ -50,12 +46,25 @@ public sealed class RatingEndpointsTests : IAsyncLifetime
     public async Task Rate_CountsTwoBrowsersAsTwoVoters()
     {
         var jokeId = await FirstJokeIdAsync();
-        using var otherBrowser = factory.CreateClient();
+        using var otherBrowser = await BrowserAsync();
 
         using var first = await client.PutAsJsonAsync(Paths.Rating(jokeId), new RatingRequest(5), Token);
         using var second = await otherBrowser.PutAsJsonAsync(Paths.Rating(jokeId), new RatingRequest(0), Token);
 
         (await second.Content.ReadFromJsonAsync<JokeRating>(Token)).ShouldBe(new JokeRating(2, 2.5));
+    }
+
+    [Fact]
+    public async Task Rate_RefusesACallerThatNeverLoadedAPage()
+    {
+        var jokeId = await FirstJokeIdAsync();
+        using var script = factory.CreateClient();
+
+        using var response = await script.PutAsJsonAsync(Paths.Rating(jokeId), new RatingRequest(5), Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.GetFromJsonAsync<List<Joke>>(Paths.Jokes, Token)).ShouldNotBeNull()
+            .Single(j => j.Id == jokeId).Rating.ShouldBe(JokeRating.None);
     }
 
     [Theory]
@@ -76,6 +85,16 @@ public sealed class RatingEndpointsTests : IAsyncLifetime
         using var response = await client.PutAsJsonAsync(Paths.Rating(9999), new RatingRequest(3), Token);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    /// <summary>A browser that has opened the home page, as a reader would before rating.</summary>
+    private async Task<HttpClient> BrowserAsync()
+    {
+        var browser = factory.CreateClient();
+        using var page = await browser.GetAsync("/", Token);
+        page.EnsureSuccessStatusCode();
+
+        return browser;
     }
 
     private async Task<int> FirstJokeIdAsync() =>

@@ -1,0 +1,58 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
+using RYAP.Web.Notifications;
+using RYAP.Web.Ratings;
+
+namespace RYAP.UnitTests.Web;
+
+/// <summary>The web layer's helpers, wired as the site wires them, with keys that live only for the test.</summary>
+internal sealed class TestServices
+{
+    public const string Crew = "crew@ryap.test";
+    public const string Sender = "R-You A Pirate <ahoy@ryap.test>";
+    public static readonly Uri Site = new("https://ryouapirate.test/");
+
+    public IDataProtectionProvider DataProtection { get; } = new EphemeralDataProtectionProvider();
+
+    public EmailQueue Queue { get; } = new();
+
+    public NotificationOptions Notifications { get; } = new()
+    {
+        To = Crew,
+        From = Sender,
+        ResendApiKey = "re_test",
+        SiteUrl = Site
+    };
+
+    public ModerationLinks Links => new(DataProtection, TestClock.Default);
+
+    public VoterCookies Voters => new(DataProtection);
+
+    public NetworkFingerprint Networks { get; } = new(new byte[32]);
+
+    public JokeEmails Emails => new(Queue, Links, Options.Create(Notifications), TestClock.Default);
+
+    /// <summary>A request carrying a voter cookie as a page view would have issued it.</summary>
+    public DefaultHttpContext WithVoterCookie()
+    {
+        var page = new DefaultHttpContext();
+        Voters.EnsureIssued(page);
+
+        var cookie = page.Response.Headers.SetCookie.ToString().Split(';')[0];
+        var context = new DefaultHttpContext();
+        context.Request.Headers.Cookie = cookie;
+
+        return context;
+    }
+
+    public List<OutgoingEmail> Drain()
+    {
+        var emails = new List<OutgoingEmail>();
+
+        while (Queue.TryDequeue(out var email))
+            emails.Add(email);
+
+        return emails;
+    }
+}

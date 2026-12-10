@@ -43,9 +43,10 @@ else
 }
 
 @code {
-    // Both spars put their robands at the same points along the sail, spaced to keep clear
-    // of the mast: on the yard the sail spans 48..692 (mast 275..311), on the boom 22..666.
-    private static readonly double[] Along = [0.06, 0.225, 0.5, 0.72, 0.94];
+    // Both spars put their robands at the same, evenly spaced points along the sail, all
+    // clear of the lashing where the yard crosses the mast. On the yard the sail spans
+    // 48..692 (mast 275..311); on the boom, 22..666.
+    private static readonly double[] Along = [0.06, 0.28, 0.5, 0.72, 0.94];
     private static readonly int[] YardRobands = [.. Along.Select(f => (int)Math.Round(48 + 644 * f))];
     private static readonly int[] BoomRobands = [.. Along.Select(f => (int)Math.Round(22 + 644 * f))];
 

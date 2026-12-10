@@ -125,8 +125,8 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     {
         var jokeId = await FirstApprovedIdAsync();
 
-        await repository.RateAsync(jokeId, Voters.First, 4, Now, Token);
-        var rating = await repository.RateAsync(jokeId, Voters.Second, 1, Now, Token);
+        await repository.RateAsync(jokeId, Voters.First, null, 4, Now, Token);
+        var rating = await repository.RateAsync(jokeId, Voters.Second, null, 1, Now, Token);
 
         rating.ShouldBe(new JokeRating(2, 2.5));
         (await repository.GetApprovedAsync(Token)).Single(j => j.Id == jokeId).Rating.ShouldBe(rating);
@@ -137,8 +137,8 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     {
         var jokeId = await FirstApprovedIdAsync();
 
-        await repository.RateAsync(jokeId, Voters.First, 5, Now, Token);
-        var rating = await repository.RateAsync(jokeId, Voters.First, 0, Now, Token);
+        await repository.RateAsync(jokeId, Voters.First, null, 5, Now, Token);
+        var rating = await repository.RateAsync(jokeId, Voters.First, null, 0, Now, Token);
 
         rating.ShouldBe(new JokeRating(1, 0));
     }
@@ -148,8 +148,8 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     {
         var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
 
-        (await repository.RateAsync(pendingId, Voters.First, 3, Now, Token)).ShouldBeNull();
-        (await repository.RateAsync(9999, Voters.First, 3, Now, Token)).ShouldBeNull();
+        (await repository.RateAsync(pendingId, Voters.First, null, 3, Now, Token)).ShouldBeNull();
+        (await repository.RateAsync(9999, Voters.First, null, 3, Now, Token)).ShouldBeNull();
         (await repository.GetRatingsByVoterAsync(Voters.First, Token)).ShouldBeEmpty();
     }
 
@@ -161,16 +161,16 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
         var jokeId = await FirstApprovedIdAsync();
 
         await Should.ThrowAsync<ArgumentOutOfRangeException>(
-            () => repository.RateAsync(jokeId, Voters.First, stars, Now, Token));
+            () => repository.RateAsync(jokeId, Voters.First, null, stars, Now, Token));
     }
 
     [Fact]
     public async Task GetRatingsByVoterAsync_ReturnsOnlyThatVotersRatings()
     {
         var ids = (await repository.GetApprovedAsync(Token)).Take(2).Select(j => j.Id).ToArray();
-        await repository.RateAsync(ids[0], Voters.First, 5, Now, Token);
-        await repository.RateAsync(ids[1], Voters.First, 2, Now, Token);
-        await repository.RateAsync(ids[1], Voters.Second, 4, Now, Token);
+        await repository.RateAsync(ids[0], Voters.First, null, 5, Now, Token);
+        await repository.RateAsync(ids[1], Voters.First, null, 2, Now, Token);
+        await repository.RateAsync(ids[1], Voters.Second, null, 4, Now, Token);
 
         var mine = await repository.GetRatingsByVoterAsync(Voters.First, Token);
 
@@ -186,8 +186,85 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
 
         joke.ShouldBe(new ModeratedJoke(
             pendingId, Contributions.Question, Contributions.Answer, Contributions.Name,
-            Contributions.Location, JokeStatus.Submitted));
+            Contributions.Location, Contributions.Email, DateOnly.FromDateTime(Now), JokeStatus.Submitted));
         (await repository.FindAsync(9999, Token)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task RateAsync_CountsOnlySoManyVotersFromOneNetwork()
+    {
+        var jokeId = await FirstApprovedIdAsync();
+
+        for (var voter = 1; voter <= RatingRules.MaxVotersPerNetwork + 2; voter++)
+            await repository.RateAsync(jokeId, Voters.Numbered(voter), Voters.HomeNetwork, 5, Now.AddMinutes(voter), Token);
+
+        var rating = await repository.RateAsync(jokeId, Voters.First, null, 0, Now, Token);
+
+        rating.ShouldBe(new JokeRating(RatingRules.MaxVotersPerNetwork + 1, 5.0 * RatingRules.MaxVotersPerNetwork / (RatingRules.MaxVotersPerNetwork + 1)));
+    }
+
+    [Fact]
+    public async Task RateAsync_LetsAVoterOnAFullNetworkChangeTheirRating()
+    {
+        var jokeId = await FirstApprovedIdAsync();
+        for (var voter = 1; voter <= RatingRules.MaxVotersPerNetwork; voter++)
+            await repository.RateAsync(jokeId, Voters.Numbered(voter), Voters.HomeNetwork, 5, Now.AddMinutes(voter), Token);
+
+        var rating = await repository.RateAsync(jokeId, Voters.Numbered(1), Voters.HomeNetwork, 2, Now.AddHours(1), Token);
+
+        rating.ShouldBe(new JokeRating(RatingRules.MaxVotersPerNetwork, (2.0 + 5 * (RatingRules.MaxVotersPerNetwork - 1)) / RatingRules.MaxVotersPerNetwork));
+        (await repository.GetRatingsByVoterAsync(Voters.Numbered(1), Token)).ShouldContainKeyAndValue(jokeId, 2);
+    }
+
+    [Fact]
+    public async Task GetForModerationAsync_ListsEveryJokeNewestFirst()
+    {
+        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+
+        var jokes = await repository.GetForModerationAsync(Token);
+
+        jokes.Count.ShouldBe(Contributions.SeededJokeCount + 1);
+        jokes[0].Id.ShouldBe(pendingId);
+        jokes[0].Status.ShouldBe(JokeStatus.Submitted);
+        jokes.Select(j => j.Id).ShouldBeInOrder(SortDirection.Descending);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ChangesTheJokeAndItsTeller()
+    {
+        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var edit = new JokeEdit(pendingId, " What be a pirate's favourite letter? ", "Ye'd think R.", "Cap'n Ed", "Media, PA");
+
+        var outcome = await repository.UpdateAsync(edit, Now, Token);
+
+        outcome.ShouldBe(EditOutcome.Saved);
+        var joke = (await repository.FindAsync(pendingId, Token)).ShouldNotBeNull();
+        joke.Question.ShouldBe("What be a pirate's favourite letter?");
+        joke.Answer.ShouldBe(edit.Answer);
+        joke.AuthorName.ShouldBe(edit.AuthorName);
+        joke.AuthorLocation.ShouldBe(edit.AuthorLocation);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RefusesAnotherJokesQuestion()
+    {
+        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var taken = (await repository.GetApprovedAsync(Token))[0];
+
+        var outcome = await repository.UpdateAsync(
+            new JokeEdit(pendingId, taken.Question, "Another answer", Contributions.Name, Contributions.Location), Now, Token);
+
+        outcome.ShouldBe(EditOutcome.DuplicateQuestion);
+        (await repository.FindAsync(pendingId, Token))!.Question.ShouldBe(Contributions.Question);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ReportsAMissingJoke()
+    {
+        var outcome = await repository.UpdateAsync(
+            new JokeEdit(9999, Contributions.Question, Contributions.Answer, Contributions.Name, Contributions.Location), Now, Token);
+
+        outcome.ShouldBe(EditOutcome.NotFound);
     }
 
     private async Task<int> FirstApprovedIdAsync() => (await repository.GetApprovedAsync(Token))[0].Id;

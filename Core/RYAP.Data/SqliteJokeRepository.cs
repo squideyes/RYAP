@@ -8,6 +8,13 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 {
     private const string DateFormat = "yyyy-MM-dd";
 
+    private const string ModeratedSql = """
+        SELECT j.Id, j.Question, j.Answer, a.Name AS AuthorName, a.Location AS AuthorLocation,
+               a.Email AS AuthorEmail, j.AddedOn, j.Status
+        FROM Jokes j
+        JOIN Authors a ON a.Id = j.AuthorId
+        """;
+
     public async Task<IReadOnlyList<Joke>> GetApprovedAsync(CancellationToken cancellationToken)
     {
         const string sql = """
@@ -40,28 +47,72 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 
     public async Task<ModeratedJoke?> FindAsync(int jokeId, CancellationToken cancellationToken)
     {
-        const string sql = """
-            SELECT j.Id, j.Question, j.Answer, a.Name AS AuthorName,
-                   a.Location AS AuthorLocation, j.Status
-            FROM Jokes j
-            JOIN Authors a ON a.Id = j.AuthorId
-            WHERE j.Id = @Id
-            """;
-
         await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         var row = await connection.QuerySingleOrDefaultAsync<ModeratedRow>(new CommandDefinition(
-            sql, new { Id = jokeId }, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            ModeratedSql + " WHERE j.Id = @Id", new { Id = jokeId }, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
 
-        return row is null
-            ? null
-            : new ModeratedJoke(
-                (int)row.Id, row.Question, row.Answer, row.AuthorName, row.AuthorLocation,
-                (JokeStatus)row.Status);
+        return row is null ? null : ToModerated(row);
+    }
+
+    public async Task<IReadOnlyList<ModeratedJoke>> GetForModerationAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        var rows = await connection.QueryAsync<ModeratedRow>(new CommandDefinition(
+            ModeratedSql + " ORDER BY j.Id DESC", cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        return [.. rows.Select(ToModerated)];
+    }
+
+    public async Task<EditOutcome> UpdateAsync(JokeEdit edit, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        var authorId = await connection.ExecuteScalarAsync<long?>(new CommandDefinition(
+            "SELECT AuthorId FROM Jokes WHERE Id = @Id",
+            new { edit.Id }, transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        if (authorId is null)
+            return EditOutcome.NotFound;
+
+        var questionTaken = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
+            "SELECT COUNT(*) FROM Jokes WHERE Question = @Question AND Id <> @Id",
+            new { Question = edit.Question.Trim(), edit.Id }, transaction, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
+
+        if (questionTaken > 0)
+            return EditOutcome.DuplicateQuestion;
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            """
+            UPDATE Jokes SET Question = @Question, Answer = @Answer, UpdatedOn = @UpdatedOn WHERE Id = @Id;
+            UPDATE Authors SET Name = @Name, Location = @Location WHERE Id = @AuthorId;
+            """,
+            new
+            {
+                edit.Id,
+                Question = edit.Question.Trim(),
+                Answer = edit.Answer.Trim(),
+                UpdatedOn = ToText(nowUtc),
+                Name = edit.AuthorName.Trim(),
+                Location = edit.AuthorLocation.Trim(),
+                AuthorId = authorId
+            },
+            transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        return EditOutcome.Saved;
     }
 
     public async Task<JokeRating?> RateAsync(
-        int jokeId, string voterId, int stars, DateTime nowUtc, CancellationToken cancellationToken)
+        int jokeId, string voterId, string? networkId, int stars, DateTime nowUtc,
+        CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(voterId);
         ArgumentOutOfRangeException.ThrowIfLessThan(stars, RatingRules.MinStars);
@@ -70,18 +121,41 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
         await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
+        // A voter new to this joke, on a network that already has its share of votes on it,
+        // takes the place of that network's oldest vote.
+        if (networkId is not null)
+        {
+            await connection.ExecuteAsync(new CommandDefinition(
+                """
+                DELETE FROM Ratings
+                WHERE JokeId = @JokeId AND VoterId IN (
+                    SELECT VoterId FROM Ratings
+                    WHERE JokeId = @JokeId AND NetworkId = @NetworkId AND VoterId <> @VoterId
+                    ORDER BY RatedOnUtc, VoterId
+                    LIMIT MAX(0, (
+                        SELECT COUNT(*) FROM Ratings
+                        WHERE JokeId = @JokeId AND NetworkId = @NetworkId AND VoterId <> @VoterId
+                    ) - @MaxVoters + 1))
+                AND NOT EXISTS (SELECT 1 FROM Ratings WHERE JokeId = @JokeId AND VoterId = @VoterId)
+                """,
+                new { JokeId = jokeId, VoterId = voterId, NetworkId = networkId, MaxVoters = RatingRules.MaxVotersPerNetwork },
+                transaction, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+
         var saved = await connection.ExecuteAsync(new CommandDefinition(
             """
-            INSERT INTO Ratings (JokeId, VoterId, Stars, RatedOnUtc)
-            SELECT @JokeId, @VoterId, @Stars, @RatedOnUtc
+            INSERT INTO Ratings (JokeId, VoterId, NetworkId, Stars, RatedOnUtc)
+            SELECT @JokeId, @VoterId, @NetworkId, @Stars, @RatedOnUtc
             WHERE EXISTS (SELECT 1 FROM Jokes WHERE Id = @JokeId AND Status = @Approved)
             ON CONFLICT (JokeId, VoterId) DO UPDATE
-                SET Stars = excluded.Stars, RatedOnUtc = excluded.RatedOnUtc
+                SET Stars = excluded.Stars, RatedOnUtc = excluded.RatedOnUtc,
+                    NetworkId = COALESCE(excluded.NetworkId, NetworkId)
             """,
             new
             {
                 JokeId = jokeId,
                 VoterId = voterId,
+                NetworkId = networkId,
                 Stars = stars,
                 RatedOnUtc = ToText(nowUtc),
                 Approved = (int)JokeStatus.Approved
@@ -208,6 +282,10 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
         return changed == 1;
     }
 
+    private static ModeratedJoke ToModerated(ModeratedRow row) => new(
+        (int)row.Id, row.Question, row.Answer, row.AuthorName, row.AuthorLocation, row.AuthorEmail,
+        DateOnly.ParseExact(row.AddedOn, DateFormat, CultureInfo.InvariantCulture), (JokeStatus)row.Status);
+
     private static string ToText(DateTime utc) =>
         DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture);
 
@@ -231,6 +309,8 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
         public string Answer { get; init; } = "";
         public string AuthorName { get; init; } = "";
         public string AuthorLocation { get; init; } = "";
+        public string? AuthorEmail { get; init; }
+        public string AddedOn { get; init; } = "";
         public long Status { get; init; }
     }
 

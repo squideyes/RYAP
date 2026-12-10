@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,12 +7,17 @@ using RYAP.Web.Notifications;
 
 namespace RYAP.IntegrationTests;
 
-/// <summary>A contribution emails the moderator, whose approve link puts the joke on the site.</summary>
-public sealed partial class ModerationTests : IAsyncLifetime
+/// <summary>
+/// A contribution emails the crew and thanks the teller; the crew's approve link puts the
+/// joke on the site and tells the teller so.
+/// </summary>
+public sealed class ModerationTests : IAsyncLifetime
 {
+    private const string Crew = "captain@example.com";
+    private const string Teller = "bluebeard@example.com";
     private const string Question = "Why did the pirate buy a new ship?";
 
-    private readonly CapturingEmailSender outbox = new();
+    private readonly Outbox outbox = new();
     private readonly RyapFactory factory;
     private HttpClient client = null!;
 
@@ -21,7 +25,8 @@ public sealed partial class ModerationTests : IAsyncLifetime
     {
         factory = new RyapFactory(configure: builder =>
         {
-            builder.UseSetting("Notifications:To", "captain@example.com");
+            builder.UseSetting("Notifications:To", Crew);
+            builder.UseSetting("Notifications:From", "R-You A Pirate <ahoy@example.com>");
             builder.UseSetting("Notifications:ResendApiKey", "re_test");
             builder.UseSetting("Notifications:SiteUrl", "http://localhost/");
             builder.ConfigureTestServices(services => services.AddScoped<IEmailSender>(_ => outbox));
@@ -43,29 +48,42 @@ public sealed partial class ModerationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ApproveLink_PutsTheJokeOnTheSite()
+    public async Task Contribution_ThanksTheTeller()
     {
-        var email = await ContributeAndWaitForEmailAsync();
-        var approve = LinkAfter(email.Text, "Approve:");
+        await ContributeAsync();
+
+        var thanks = await outbox.NextToAsync(Teller, Token);
+
+        thanks.Text.ShouldContain(Question);
+        thanks.Subject.ShouldNotContain("{{");
+    }
+
+    [Fact]
+    public async Task ApproveLink_PutsTheJokeOnTheSiteAndTellsTheTeller()
+    {
+        await ContributeAsync();
+        var approve = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Approve:");
 
         var confirm = await client.GetStringAsync(approve, Token);
         confirm.ShouldContain("Approve this joke?");
         confirm.ShouldContain(Question);
         (await PublishedQuestionsAsync()).ShouldNotContain(Question);
 
-        var done = await SubmitConfirmFormAsync(approve, confirm);
+        var done = await ConfirmAsync(approve, confirm);
 
         done.ShouldContain("Approved!");
         (await PublishedQuestionsAsync()).ShouldContain(Question);
+        await outbox.NextToAsync(Teller, Token);
+        (await outbox.NextToAsync(Teller, Token)).Text.ShouldContain(Question);
     }
 
     [Fact]
     public async Task RejectLink_KeepsTheJokeOffTheSite()
     {
-        var email = await ContributeAndWaitForEmailAsync();
-        var reject = LinkAfter(email.Text, "Reject:");
+        await ContributeAsync();
+        var reject = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Reject:");
 
-        var done = await SubmitConfirmFormAsync(reject, await client.GetStringAsync(reject, Token));
+        var done = await ConfirmAsync(reject, await client.GetStringAsync(reject, Token));
 
         done.ShouldContain("Rejected.");
         (await PublishedQuestionsAsync()).ShouldNotContain(Question);
@@ -80,11 +98,11 @@ public sealed partial class ModerationTests : IAsyncLifetime
         html.ShouldNotContain("<form");
     }
 
-    private async Task<EmailMessage> ContributeAndWaitForEmailAsync()
+    private async Task ContributeAsync()
     {
         using var response = await client.PostAsJsonAsync(Paths.Contributions, new Contribution
         {
-            Email = "bluebeard@example.com",
+            Email = Teller,
             Name = "Captain Bluebeard",
             Location = "Port Royal, Jamaica",
             Question = Question,
@@ -92,19 +110,11 @@ public sealed partial class ModerationTests : IAsyncLifetime
         }, Token);
 
         response.EnsureSuccessStatusCode();
-
-        return await outbox.NextAsync(TimeSpan.FromSeconds(10), Token);
     }
 
-    private async Task<string> SubmitConfirmFormAsync(Uri link, string confirmPage)
+    private async Task<string> ConfirmAsync(Uri link, string confirmPage)
     {
-        using var form = new FormUrlEncodedContent(
-        [
-            new("_handler", "moderate"),
-            new("__RequestVerificationToken", AntiforgeryToken().Match(confirmPage).Groups[1].Value)
-        ]);
-
-        using var response = await client.PostAsync(link, form, Token);
+        using var response = await client.SubmitAsync(link.PathAndQuery, confirmPage, "moderate", [], Token);
 
         return await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(Token);
     }
@@ -114,22 +124,4 @@ public sealed partial class ModerationTests : IAsyncLifetime
 
     private static Uri LinkAfter(string text, string label) =>
         new(text.Split('\n').Single(line => line.StartsWith(label, StringComparison.Ordinal))[label.Length..].Trim());
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
-    private static partial Regex AntiforgeryToken();
-
-    private sealed class CapturingEmailSender : IEmailSender
-    {
-        private readonly TaskCompletionSource<EmailMessage> next =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public Task<bool> SendAsync(EmailMessage message, CancellationToken cancellationToken)
-        {
-            next.TrySetResult(message);
-            return Task.FromResult(true);
-        }
-
-        public Task<EmailMessage> NextAsync(TimeSpan timeout, CancellationToken cancellationToken) =>
-            next.Task.WaitAsync(timeout, cancellationToken);
-    }
 }

@@ -9,7 +9,9 @@ internal sealed partial class ServerJokeService(
     IJokeRepository repository,
     IValidator<Contribution> validator,
     IHttpContextAccessor httpContextAccessor,
-    NewJokeQueue newJokes,
+    JokeEmails emails,
+    VoterCookies voters,
+    NetworkFingerprint networks,
     TimeProvider clock,
     ILogger<ServerJokeService> logger) : IJokeService
 {
@@ -38,7 +40,7 @@ internal sealed partial class ServerJokeService(
             case SubmissionOutcome.Saved:
                 LogSaved(logger, receipt.JokeId);
 
-                newJokes.TryEnqueue(new PendingJoke(
+                emails.Submitted(new PendingJoke(
                     receipt.JokeId ?? 0,
                     contribution.Question.Trim(),
                     contribution.Answer.Trim(),
@@ -60,19 +62,22 @@ internal sealed partial class ServerJokeService(
     }
 
     public async Task<IReadOnlyDictionary<int, int>> GetMyRatingsAsync(CancellationToken cancellationToken) =>
-        VoterCookie.Read(httpContextAccessor.HttpContext) is { } voterId
+        voters.Read(httpContextAccessor.HttpContext) is { } voterId
             ? await repository.GetRatingsByVoterAsync(voterId, cancellationToken)
             : NoRatings;
 
     public async Task<JokeRating?> RateAsync(int jokeId, int stars, CancellationToken cancellationToken)
     {
-        if (!RatingRules.IsValid(stars) || httpContextAccessor.HttpContext is not { } context)
+        // No voter cookie means no page was loaded first (the endpoint turns that away).
+        if (!RatingRules.IsValid(stars) || httpContextAccessor.HttpContext is not { } context
+            || voters.Read(context) is not { } voterId)
+        {
             return null;
-
-        var voterId = VoterCookie.ReadOrIssue(context);
+        }
 
         return await repository.RateAsync(
-            jokeId, voterId, stars, clock.GetUtcNow().UtcDateTime, cancellationToken);
+            jokeId, voterId, networks.Of(context.Connection.RemoteIpAddress), stars,
+            clock.GetUtcNow().UtcDateTime, cancellationToken);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Joke {JokeId} contributed; awaiting approval")]

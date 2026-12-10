@@ -3,6 +3,16 @@
     <div class="scene">
         <img class="ship" src="images/ship.webp" width="1086" height="891"
              alt="The captain at the wheel of his little ship, sailing the waves" />
+        @* The flag, lifted out of the picture so it can flutter at the masthead. *@
+        <img class="flag" src="images/flag.webp" width="147" height="79" alt="" />
+        <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+            <filter id="flag-ripple" x="-5%" y="-25%" width="110%" height="150%">
+                <feTurbulence type="turbulence" baseFrequency="0.025 0.07" numOctaves="1" seed="4" result="wind">
+                    <animate attributeName="baseFrequency" dur="2.6s" values="0.025 0.07;0.035 0.09;0.025 0.07" repeatCount="indefinite" />
+                </feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="wind" scale="4" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </svg>
 
         @if (Jokes.Count == 0)
         {
@@ -38,8 +48,10 @@
                     {
                         <button type="button" class="face front" @ref="front"
                                 disabled="@(!RendererInfo.IsInteractive || Busy)" @onclick="FlipAsync">
-                            <span class="label" aria-hidden="true">Q:</span>
-                            <span class="text @SizeClass(joke.Question)"><span class="visually-hidden">Question: </span>@KeepTogether(joke.Question)</span>
+                            <span class="text @SizeClass(joke.Question)">
+                                <span class="label" aria-hidden="true">Q:</span>
+                                <span class="visually-hidden">Question: </span>@KeepTogether(joke.Question)
+                            </span>
                             <span class="visually-hidden">(open the chest for the answer)</span>
                             <span class="chest"><TreasureChest /></span>
                         </button>

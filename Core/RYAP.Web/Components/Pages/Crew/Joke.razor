@@ -1,0 +1,196 @@
+@page "/crew/jokes/{Id:int}"
+@attribute [Authorize]
+@inject IJokeRepository Repository
+@inject JokeModerator Moderator
+
+<PageTitle>Joke @Id - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page crew-page">
+    <CrewNav Section="jokes" />
+
+    @if (joke is null)
+    {
+        <h1>That joke's gone missing.</h1>
+        <p>There's no joke number @Id aboard. <a href="crew">Back to the jokes</a></p>
+    }
+    else
+    {
+        <h1>Joke @joke.Id <span class="crew-status @Slug(joke.Status)">@StatusText(joke.Status)</span></h1>
+
+        @if (message is not null)
+        {
+            <p class="crew-message @(failed ? "bad" : "good")" role="status">@message</p>
+        }
+
+        <EditForm Model="Form" FormName="joke" OnValidSubmit="SubmitAsync" class="crew-form">
+            <DataAnnotationsValidator />
+
+            <p class="field">
+                <label for="question">Question</label>
+                <InputTextArea id="question" rows="2" @bind-Value="Form!.Question" />
+                <ValidationMessage For="() => Form!.Question" />
+            </p>
+
+            <p class="field">
+                <label for="answer">Answer</label>
+                <InputTextArea id="answer" rows="3" @bind-Value="Form!.Answer" />
+                <ValidationMessage For="() => Form!.Answer" />
+            </p>
+
+            <div class="field-pair">
+                <p class="field">
+                    <label for="name">Told by</label>
+                    <InputText id="name" @bind-Value="Form!.AuthorName" />
+                    <ValidationMessage For="() => Form!.AuthorName" />
+                </p>
+
+                <p class="field">
+                    <label for="location">From</label>
+                    <InputText id="location" @bind-Value="Form!.AuthorLocation" />
+                    <ValidationMessage For="() => Form!.AuthorLocation" />
+                </p>
+            </div>
+
+            <p class="hint">
+                The teller's name and home go with every joke of theirs, so changing them here changes them everywhere.
+                Sent in @joke.AddedOn.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)@(joke.AuthorEmail is { } email ? $" from {email}" : "").
+            </p>
+
+            @if (joke.AuthorEmail is not null)
+            {
+                <p class="check">
+                    <InputCheckbox id="tell" @bind-Value="Form!.TellAuthor" />
+                    <label for="tell">Let the teller know by email when I approve or reject it</label>
+                </p>
+            }
+
+            <div class="crew-actions">
+                <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button">Save</button>
+                @if (joke.Status != JokeStatus.Approved)
+                {
+                    <button type="submit" name="Form.Action" value="@ApproveAction" class="sketch-button go">Save &amp; approve</button>
+                }
+                @if (joke.Status != JokeStatus.Rejected)
+                {
+                    <button type="submit" name="Form.Action" value="@RejectAction" class="sketch-button stop">Reject</button>
+                }
+            </div>
+        </EditForm>
+
+        <p><a href="crew?show=@Slug(joke.Status)">Back to the list</a></p>
+    }
+</div>
+
+@code {
+    private const string SaveAction = "save";
+    private const string ApproveAction = "approve";
+    private const string RejectAction = "reject";
+
+    private ModeratedJoke? joke;
+    private string? message;
+    private bool failed;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "joke")]
+    private JokeForm? Form { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        joke = await Repository.FindAsync(Id, HttpContext.RequestAborted);
+
+        if (joke is not null && Form is null)
+        {
+            Form = new JokeForm
+            {
+                Question = joke.Question,
+                Answer = joke.Answer,
+                AuthorName = joke.AuthorName,
+                AuthorLocation = joke.AuthorLocation,
+                TellAuthor = true
+            };
+        }
+
+        Form ??= new();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (joke is null || Form is null)
+            return;
+
+        var cancellationToken = HttpContext.RequestAborted;
+        var outcome = await Moderator.SaveAsync(
+            new JokeEdit(joke.Id, Form.Question, Form.Answer, Form.AuthorName, Form.AuthorLocation), cancellationToken);
+
+        if (outcome != EditOutcome.Saved)
+        {
+            failed = true;
+            message = outcome == EditOutcome.DuplicateQuestion
+                ? "Another joke already asks that question. Nothing was changed."
+                : "That joke's gone missing.";
+            return;
+        }
+
+        JokeStatus? decision = Form.Action switch
+        {
+            ApproveAction => JokeStatus.Approved,
+            RejectAction => JokeStatus.Rejected,
+            _ => null
+        };
+
+        if (decision is { } status)
+        {
+            var tell = Form.TellAuthor && joke.AuthorEmail is not null;
+            joke = await Moderator.DecideAsync(joke.Id, status, tell, cancellationToken);
+            message = (status == JokeStatus.Approved ? "Saved and approved: it's on the site." : "Rejected: it won't be shown.")
+                + (tell ? " The teller's been sent an email." : "");
+        }
+        else
+        {
+            joke = await Repository.FindAsync(joke.Id, cancellationToken);
+            message = "Saved.";
+        }
+    }
+
+    private static string Slug(JokeStatus status) => status switch
+    {
+        JokeStatus.Approved => "approved",
+        JokeStatus.Rejected => "rejected",
+        _ => "waiting"
+    };
+
+    private static string StatusText(JokeStatus status) => status switch
+    {
+        JokeStatus.Approved => "on the site",
+        JokeStatus.Rejected => "turned away",
+        _ => "waiting"
+    };
+
+    private sealed class JokeForm
+    {
+        [Required, StringLength(ContributionRules.QuestionMax)]
+        public string Question { get; set; } = "";
+
+        [Required, StringLength(ContributionRules.AnswerMax)]
+        public string Answer { get; set; } = "";
+
+        [Required, StringLength(ContributionRules.NameMax)]
+        public string AuthorName { get; set; } = "";
+
+        [Required, StringLength(ContributionRules.LocationMax)]
+        public string AuthorLocation { get; set; } = "";
+
+        public bool TellAuthor { get; set; }
+
+        public string? Action { get; set; }
+    }
+}

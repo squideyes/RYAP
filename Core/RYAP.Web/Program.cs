@@ -1,20 +1,29 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using FluentValidation;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Rewrite;
 using RYAP.Core;
+using RYAP.Core.Email;
 using RYAP.Data;
 using RYAP.Web;
 using RYAP.Web.Admin;
 using RYAP.Web.Api;
 using RYAP.Web.Components;
+using RYAP.Web.Crew;
+using RYAP.Web.Moderation;
 using RYAP.Web.Notifications;
+using RYAP.Web.Ratings;
 using Serilog;
+
+if (CrewCommand.Matches(args))
+    return await CrewCommand.RunAsync(args, Console.In, Console.Out);
 
 var isModeration = ModerationCommand.Matches(args);
 
@@ -63,22 +72,63 @@ builder.Services.AddSingleton<IValidator<Contribution>, ContributionValidator>()
 builder.Services.AddSingleton<IValidator<RatingRequest>, RatingRequestValidator>();
 builder.Services.AddScoped<IJokeService, ServerJokeService>();
 
+// Email: Resend in production; locally, Aspire's Mailpit catches everything over SMTP.
+var smtp = SmtpConnection.Parse(builder.Configuration.GetConnectionString("mailpit"));
+
 builder.Services.AddOptions<NotificationOptions>()
-    .Bind(builder.Configuration.GetSection(NotificationOptions.Section));
-builder.Services.AddSingleton<NewJokeQueue>();
+    .Bind(builder.Configuration.GetSection(NotificationOptions.Section))
+    .Configure(options => options.Smtp ??= smtp);
+builder.Services.AddSingleton<EmailQueue>();
 builder.Services.AddSingleton<ModerationLinks>();
-builder.Services.AddHostedService<NewJokeNotifier>();
-builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
+builder.Services.AddSingleton<JokeEmails>();
+builder.Services.AddSingleton<IEmailTemplateStore>(services =>
+    new FileEmailTemplateStore(Path.Combine(DataDirectory(services), "email-templates")));
+builder.Services.AddHostedService<EmailNotifier>();
+
+if (smtp is not null)
 {
-    client.BaseAddress = ResendEmailSender.BaseAddress;
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("RYAP/1.0");
-});
+    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+}
+else
+{
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
+    {
+        client.BaseAddress = ResendEmailSender.BaseAddress;
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("RYAP/1.0");
+    });
+}
+
+builder.Services.AddScoped<JokeModerator>();
+
+// Ratings: a signed voter cookie per browser, and a keyed fingerprint of its network.
+builder.Services.AddSingleton<VoterCookies>();
+builder.Services.AddSingleton(services =>
+    NetworkFingerprint.FromKeyFile(Path.Combine(DataDirectory(services), "keys", "network.key")));
+
+// The crew: a preset roster signs in with a name and password to moderate jokes.
+builder.Services.AddOptions<CrewOptions>().Bind(builder.Configuration.GetSection(CrewOptions.Section));
+builder.Services.AddSingleton<IPasswordHasher<CrewMember>, PasswordHasher<CrewMember>>();
+builder.Services.AddSingleton<CrewRoster>();
+builder.Services.AddSingleton<LoginThrottle>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "ryap-crew";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.LoginPath = "/crew/login";
+        options.AccessDeniedPath = "/crew/login";
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     AddPerIpPolicy(options, JokeEndpoints.ContributionPolicy, builder.Configuration.GetSection("Contributions"), 5, 10);
-    AddPerIpPolicy(options, JokeEndpoints.RatingPolicy, builder.Configuration.GetSection("Ratings"), 60, 1);
+    AddPerIpPolicy(options, JokeEndpoints.RatingPolicy, builder.Configuration.GetSection("Ratings"), 60, 10);
 });
 
 var app = builder.Build();
@@ -123,6 +173,24 @@ app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
 app.UseRateLimiter();
 
+// Page views hand out the voter cookie; the rating API only reads it.
+app.Use((context, next) =>
+{
+    if (HttpMethods.IsGet(context.Request.Method)
+        && !Path.HasExtension(context.Request.Path.Value)
+        && !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+        && !context.Request.Path.StartsWithSegments("/_framework", StringComparison.OrdinalIgnoreCase))
+    {
+        context.RequestServices.GetRequiredService<VoterCookies>().EnsureIssued(context);
+    }
+
+    return next(context);
+});
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
 app.MapStaticAssets();
 app.MapJokeEndpoints();
 app.MapRazorComponents<App>()
@@ -134,6 +202,9 @@ app.MapDefaultEndpoints();
 await app.RunAsync();
 
 return 0;
+
+static string DataDirectory(IServiceProvider services) =>
+    Path.GetDirectoryName(services.GetRequiredService<SqliteConnectionFactory>().DataSource)!;
 
 static void AddPerIpPolicy(
     RateLimiterOptions options, string name, IConfigurationSection limits,

@@ -1,6 +1,6 @@
 // Cuts docs/design/ship-mockup.webp into the home page's layers: the ship with its sail,
-// pencil and labels painted out (mast rebuilt behind them, with bands), the cannons lifted out
-// as sprites, and the title bubble. Coordinates are pixels of the 1086 x 1448 mock-up.
+// pencil and labels painted out (mast rebuilt behind them, with bands), the cannons and the
+// flag lifted out as sprites, and the title bubble. Coordinates are pixels of the 1086 x 1448 mock-up.
 //
 //   dotnet run tools/slice-ship-art.cs -- docs/design/ship-mockup.webp Core/RYAP.Web/wwwroot/images
 
@@ -118,6 +118,41 @@ for (int y = mTop; y < mBot; y++)
         var a = rope[y * W + x];
         if (a > 0) Set(x, y, Lerp(px[y * W + x], Paper(x, y), a / 255f));
     }
+}
+
+// ---- 2d. The flag: lifted out whole (so the page can make it flutter), paper behind it.
+// Anything far enough from the paper's colour, right of the pole, belongs to the flag.
+{
+    var flagBox = new SKRectI(589, 335, 736, 414);
+    var paperTone = new SKColor(253, 237, 203);
+    int fw = flagBox.Width, fh = flagBox.Height;
+    var alpha = new float[fw * fh];
+    for (int y = 0; y < fh; y++)
+    for (int x = 0; x < fw; x++)
+    {
+        var o = O(flagBox.Left + x, flagBox.Top + y);
+        var d = Math.Max(Math.Abs(o.Red - paperTone.Red), Math.Max(Math.Abs(o.Green - paperTone.Green), Math.Abs(o.Blue - paperTone.Blue)));
+        alpha[y * fw + x] = Math.Clamp((d - 16) / 34f, 0f, 1f);
+    }
+
+    using var flag = new SKBitmap(new SKImageInfo(fw, fh, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+    for (int y = 0; y < fh; y++)
+    for (int x = 0; x < fw; x++)
+    {
+        var o = O(flagBox.Left + x, flagBox.Top + y);
+        flag.SetPixel(x, y, o.WithAlpha((byte)(alpha[y * fw + x] * 255)));
+
+        // The base gets paper wherever the flag (or a pixel next to it) was.
+        var cover = 0f;
+        for (int ny = Math.Max(0, y - 1); ny <= Math.Min(fh - 1, y + 1); ny++)
+        for (int nx = Math.Max(0, x - 1); nx <= Math.Min(fw - 1, x + 1); nx++)
+            cover = Math.Max(cover, alpha[ny * fw + nx]);
+        if (cover > 0)
+            Set(flagBox.Left + x, flagBox.Top + y, Lerp(o, Paper(flagBox.Left + x, flagBox.Top + y), Math.Min(1f, cover * 1.5f)));
+    }
+
+    Save(flag, "flag.webp", 90);
+    Console.WriteLine($"flag: box {flagBox.Left},{flagBox.Top} {fw}x{fh} (scene y {flagBox.Top - 325})");
 }
 
 // ---- 3. Painted labels: "5 of 101", "Back", "Next"

@@ -12,6 +12,16 @@
     color: var(--ink-soft);
 }
 
+/* A quiet way in for the crew; everyone else can ignore it. */
+.crew-link a {
+    color: var(--ink-soft);
+    text-decoration: none;
+}
+
+.crew-link a:hover {
+    text-decoration: underline;
+}
+
 #blazor-error-ui {
     display: none;
     position: fixed;

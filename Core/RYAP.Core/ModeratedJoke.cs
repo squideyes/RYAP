@@ -7,4 +7,6 @@ public sealed record ModeratedJoke(
     string Answer,
     string AuthorName,
     string AuthorLocation,
+    string? AuthorEmail,
+    DateOnly AddedOn,
     JokeStatus Status);

@@ -1,0 +1,41 @@
+@page "/crew/emails"
+@attribute [Authorize]
+@inject IEmailTemplateStore Templates
+
+<PageTitle>The crew's emails - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page crew-page">
+    <CrewNav Section="emails" />
+
+    <h1>The emails</h1>
+    <p>What the site writes, and when. Change the wording to suit; the <code>{{Placeholders}}</code> fill in for each joke.</p>
+
+    <ul class="crew-emails">
+        @foreach (var (kind, custom) in kinds)
+        {
+            <li>
+                <a href="crew/emails/@Slug(kind)">@EmailTemplates.Describe(kind)</a>
+                <span class="byline">@(custom ? "your wording" : "the standard wording")</span>
+            </li>
+        }
+    </ul>
+</div>
+
+@code {
+    private List<(EmailKind Kind, bool Custom)> kinds = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        foreach (var kind in EmailTemplates.All)
+            kinds.Add((kind, await Templates.IsCustomAsync(kind, HttpContext.RequestAborted)));
+    }
+
+    internal static string Slug(EmailKind kind) => kind.ToString().ToLowerInvariant();
+}

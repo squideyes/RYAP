@@ -1,27 +1,30 @@
+using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using RYAP.Core;
+using RYAP.Core.Email;
 using RYAP.Web;
-using RYAP.Web.Notifications;
-using RYAP.Web.Ratings;
 
 namespace RYAP.UnitTests.Web;
 
 public sealed class ServerJokeServiceTests
 {
     private const int NewJokeId = 76;
+    private const int JokeId = 3;
+
+    private static readonly IPAddress HomeAddress = IPAddress.Parse("203.0.113.7");
 
     private readonly IJokeRepository repository = Substitute.For<IJokeRepository>();
     private readonly IHttpContextAccessor http = Substitute.For<IHttpContextAccessor>();
-    private readonly NewJokeQueue newJokes = new();
+    private readonly TestServices services = new();
     private readonly ServerJokeService service;
 
     public ServerJokeServiceTests()
     {
         service = new ServerJokeService(
-            repository, new ContributionValidator(), http, newJokes, TestClock.Default,
-            NullLogger<ServerJokeService>.Instance);
+            repository, new ContributionValidator(), http, services.Emails, services.Voters, services.Networks,
+            TestClock.Default, NullLogger<ServerJokeService>.Instance);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -68,21 +71,32 @@ public sealed class ServerJokeServiceTests
     }
 
     [Fact]
-    public async Task ContributeAsync_QueuesASavedJokeForTheModeratorEmail()
+    public async Task ContributeAsync_TellsTheCrewAndThanksTheTeller()
     {
         repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
             .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId));
 
         await service.ContributeAsync(Contributions.Valid(), Token);
 
-        var queued = await FirstQueuedAsync();
-        queued.ShouldBe(new PendingJoke(
-            NewJokeId, Contributions.Question, Contributions.Answer, Contributions.Name,
-            Contributions.Location, Contributions.Email, TestClock.DefaultNow.UtcDateTime));
+        var emails = services.Drain();
+        emails.Select(e => (e.Kind, e.To)).ShouldBe(
+            [(EmailKind.NewJoke, TestServices.Crew), (EmailKind.Received, Contributions.Email)]);
+        emails.ShouldAllBe(e => e.Values[EmailTemplates.Question] == Contributions.Question);
     }
 
     [Fact]
-    public async Task GetMyRatingsAsync_IsEmptyForABrowserThatHasNotRated()
+    public async Task ContributeAsync_SendsNothingForABlockedTeller()
+    {
+        repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SubmissionReceipt(SubmissionOutcome.AuthorBlocked, null));
+
+        await service.ContributeAsync(Contributions.Valid(), Token);
+
+        services.Drain().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task GetMyRatingsAsync_IsEmptyForABrowserWithoutAVoterCookie()
     {
         http.HttpContext.Returns(new DefaultHttpContext());
 
@@ -95,38 +109,55 @@ public sealed class ServerJokeServiceTests
     [Fact]
     public async Task GetMyRatingsAsync_LooksUpTheVoterInTheCookie()
     {
-        http.HttpContext.Returns(WithVoter(Voters.First));
-        repository.GetRatingsByVoterAsync(Voters.First, Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<int, int> { [3] = 5 });
+        http.HttpContext.Returns(services.WithVoterCookie());
+        repository.GetRatingsByVoterAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<int, int> { [JokeId] = 5 });
 
         var mine = await service.GetMyRatingsAsync(Token);
 
-        mine.ShouldContainKeyAndValue(3, 5);
+        mine.ShouldContainKeyAndValue(JokeId, 5);
     }
 
     [Fact]
-    public async Task RateAsync_GivesANewBrowserAVoterId()
+    public async Task RateAsync_RefusesABrowserWithoutAVoterCookie()
     {
         var context = new DefaultHttpContext();
         http.HttpContext.Returns(context);
-        repository.RateAsync(3, Arg.Any<string>(), 4, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns(new JokeRating(1, 4));
 
-        var rating = await service.RateAsync(3, 4, Token);
+        var rating = await service.RateAsync(JokeId, 4, Token);
 
-        rating.ShouldBe(new JokeRating(1, 4));
-        context.Response.Headers.SetCookie.ToString().ShouldStartWith($"{VoterCookie.Name}=");
+        rating.ShouldBeNull();
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
+        await repository.DidNotReceiveWithAnyArgs().RateAsync(default, default!, default, default, default, Token);
     }
 
     [Fact]
-    public async Task RateAsync_RatesAsTheVoterInTheCookie()
+    public async Task RateAsync_RefusesAForgedVoterCookie()
     {
-        http.HttpContext.Returns(WithVoter(Voters.First));
+        var context = new DefaultHttpContext();
+        context.Request.Headers.Cookie = $"{RYAP.Web.Ratings.VoterCookies.Name}={Voters.First}";
+        http.HttpContext.Returns(context);
 
-        await service.RateAsync(3, 2, Token);
+        var rating = await service.RateAsync(JokeId, 4, Token);
 
+        rating.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task RateAsync_RatesAsTheVoterFromTheirNetwork()
+    {
+        var context = services.WithVoterCookie();
+        context.Connection.RemoteIpAddress = HomeAddress;
+        http.HttpContext.Returns(context);
+        repository.RateAsync(JokeId, Arg.Any<string>(), Arg.Any<string?>(), 2, Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new JokeRating(1, 2));
+
+        var rating = await service.RateAsync(JokeId, 2, Token);
+
+        rating.ShouldBe(new JokeRating(1, 2));
         await repository.Received(1).RateAsync(
-            3, Voters.First, 2, TestClock.DefaultNow.UtcDateTime, Arg.Any<CancellationToken>());
+            JokeId, services.Voters.Read(context)!, services.Networks.Of(HomeAddress), 2,
+            TestClock.DefaultNow.UtcDateTime, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -134,27 +165,11 @@ public sealed class ServerJokeServiceTests
     [InlineData(RatingRules.MaxStars + 1)]
     public async Task RateAsync_IgnoresStarsOutOfRange(int stars)
     {
-        http.HttpContext.Returns(WithVoter(Voters.First));
+        http.HttpContext.Returns(services.WithVoterCookie());
 
-        var rating = await service.RateAsync(3, stars, Token);
+        var rating = await service.RateAsync(JokeId, stars, Token);
 
         rating.ShouldBeNull();
-        await repository.DidNotReceiveWithAnyArgs().RateAsync(default, default!, default, default, Token);
-    }
-
-    private async Task<PendingJoke> FirstQueuedAsync()
-    {
-        await foreach (var joke in newJokes.ReadAllAsync(Token))
-            return joke;
-
-        throw new InvalidOperationException("Nothing was queued.");
-    }
-
-    private static DefaultHttpContext WithVoter(string voterId)
-    {
-        var context = new DefaultHttpContext();
-        context.Request.Headers.Cookie = $"{VoterCookie.Name}={voterId}";
-
-        return context;
+        await repository.DidNotReceiveWithAnyArgs().RateAsync(default, default!, default, default, default, Token);
     }
 }

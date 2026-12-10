@@ -1,9 +1,10 @@
 @page "/moderate"
 @using RYAP.Core
+@using RYAP.Web.Moderation
 @using RYAP.Web.Notifications
 @inject ModerationLinks Links
 @inject IJokeRepository Jokes
-@inject TimeProvider Clock
+@inject JokeModerator Moderator
 
 <PageTitle>Moderate - R-You A Pirate</PageTitle>
 
@@ -46,7 +47,7 @@
             </EditForm>
         }
 
-        <p><a href="">Back to the jokes</a></p>
+        <p><a href="crew/jokes/@joke.Id">Edit it in crew quarters</a> &middot; <a href="">Back to the jokes</a></p>
     }
 </div>
 
@@ -87,9 +88,12 @@
         if (request is null || joke is null)
             return;
 
-        if (await Jokes.SetStatusAsync(joke.Id, target, Clock.GetUtcNow().UtcDateTime, CancellationToken.None))
+        // The teller hears about the first decision only, not a later change of mind.
+        var tellAuthor = joke.Status == JokeStatus.Submitted;
+
+        if (await Moderator.DecideAsync(joke.Id, target, tellAuthor, CancellationToken.None) is { } decided)
         {
-            joke = joke with { Status = target };
+            joke = decided;
             done = true;
         }
     }

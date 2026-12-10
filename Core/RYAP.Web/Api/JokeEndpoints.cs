@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using RYAP.Core;
+using RYAP.Web.Ratings;
 
 namespace RYAP.Web.Api;
 
@@ -33,19 +34,30 @@ internal static class JokeEndpoints
 
     /// <summary>
     /// Rates an approved joke 0 to 5 for this browser, replacing any earlier rating, and
-    /// returns the joke's new average. The first rating sets the <c>ryap-voter</c> cookie.
+    /// returns the joke's new average. Needs the <c>ryap-voter</c> cookie a page view hands
+    /// out; without one it's refused (403).
     /// </summary>
-    private static async Task<Results<Ok<JokeRating>, ValidationProblem, NotFound>> RateAsync(
+    private static async Task<Results<Ok<JokeRating>, ValidationProblem, NotFound, ProblemHttpResult>> RateAsync(
         int jokeId,
         RatingRequest rating,
         IValidator<RatingRequest> validator,
         IJokeService jokes,
+        VoterCookies voters,
+        HttpContext context,
         CancellationToken cancellationToken)
     {
         var validation = await validator.ValidateAsync(rating, cancellationToken);
 
         if (!validation.IsValid)
             return TypedResults.ValidationProblem(validation.ToDictionary());
+
+        if (voters.Read(context) is null)
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Load the page before rating",
+                detail: "Ratings come from people reading the jokes, so a page has to be opened first.");
+        }
 
         return await jokes.RateAsync(jokeId, rating.Stars, cancellationToken) is { } summary
             ? TypedResults.Ok(summary)

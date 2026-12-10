@@ -1,0 +1,93 @@
+@page "/crew/login"
+@inject CrewRoster Roster
+@inject LoginThrottle Throttle
+@inject NavigationManager Navigation
+
+<PageTitle>Crew quarters - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page crew-login">
+    <h1>Who goes there?</h1>
+    <p>Only the crew comes aboard here, to look over the jokes folks send in.</p>
+
+    <EditForm Model="Form" FormName="come-aboard" OnValidSubmit="ComeAboardAsync">
+        <DataAnnotationsValidator />
+
+        <p class="field">
+            <label for="user-name">Name</label>
+            <InputText id="user-name" @bind-Value="Form!.UserName" autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <ValidationMessage For="() => Form!.UserName" />
+        </p>
+
+        <p class="field">
+            <label for="password">Password</label>
+            <InputText id="password" type="password" @bind-Value="Form!.Password" autocomplete="current-password" />
+            <ValidationMessage For="() => Form!.Password" />
+        </p>
+
+        @if (problem is not null)
+        {
+            <p class="validation-message" role="alert">@problem</p>
+        }
+
+        <button type="submit" class="sketch-button go">Come aboard</button>
+    </EditForm>
+
+    <p><a href="">Back to the jokes</a></p>
+</div>
+
+@code {
+    private string? problem;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "come-aboard")]
+    private LoginForm? Form { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized() => Form ??= new();
+
+    private async Task ComeAboardAsync()
+    {
+        var address = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        if (Throttle.IsLockedOut(address))
+        {
+            problem = $"Too many wrong guesses. Try again in {LoginThrottle.LockoutTime.TotalMinutes} minutes.";
+            return;
+        }
+
+        if (Roster.Verify(Form!.UserName, Form.Password) is not { } member)
+        {
+            Throttle.Failed(address);
+            problem = "That name and password don't match anyone in the crew.";
+            return;
+        }
+
+        Throttle.Succeeded(address);
+
+        var identity = new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, member.UserName), new Claim(ClaimTypes.GivenName, member.Greeting)],
+            CookieAuthenticationDefaults.AuthenticationScheme);
+
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+
+        Navigation.NavigateTo(ReturnUrls.Safe(ReturnUrl));
+    }
+
+    private sealed class LoginForm
+    {
+        [Required(ErrorMessage = "Who be ye?")]
+        public string UserName { get; set; } = "";
+
+        [Required(ErrorMessage = "The password, matey.")]
+        public string Password { get; set; } = "";
+    }
+}

@@ -1,0 +1,85 @@
+@page "/crew"
+@attribute [Authorize]
+@inject IJokeRepository Repository
+
+<PageTitle>The crew's jokes - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page crew-page">
+    <CrewNav Section="jokes" />
+
+    <h1>The jokes</h1>
+
+    <nav class="crew-tabs" aria-label="Which jokes">
+        @foreach (var (status, label) in Tabs)
+        {
+            <a href="crew?show=@Slug(status)" class="@(status == showing ? "current" : null)"
+               aria-current="@(status == showing ? "page" : null)">@label (@Count(status))</a>
+        }
+    </nav>
+
+    @if (shown.Count == 0)
+    {
+        <p class="crew-empty">@Empty</p>
+    }
+    else
+    {
+        <ol class="crew-jokes">
+            @foreach (var joke in shown)
+            {
+                <li>
+                    <a href="crew/jokes/@joke.Id" class="crew-joke">
+                        <span class="q"><b>Q:</b> @joke.Question</span>
+                        <span class="a"><b>A:</b> @joke.Answer</span>
+                        <span class="byline">@joke.AuthorName, @joke.AuthorLocation &middot; @joke.AddedOn.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    private static readonly (JokeStatus Status, string Label)[] Tabs =
+    [
+        (JokeStatus.Submitted, "Waiting"),
+        (JokeStatus.Approved, "On the site"),
+        (JokeStatus.Rejected, "Turned away")
+    ];
+
+    private IReadOnlyList<ModeratedJoke> all = [];
+    private List<ModeratedJoke> shown = [];
+    private JokeStatus showing;
+
+    [SupplyParameterFromQuery(Name = "show")]
+    private string? Show { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private string Empty => showing switch
+    {
+        JokeStatus.Submitted => "Nothing waiting. Calm seas.",
+        JokeStatus.Approved => "No jokes on the site yet.",
+        _ => "Nothing's been turned away."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        showing = Tabs.Select(t => t.Status).FirstOrDefault(s => Slug(s) == Show, JokeStatus.Submitted);
+        all = await Repository.GetForModerationAsync(HttpContext.RequestAborted);
+        shown = [.. all.Where(j => j.Status == showing)];
+    }
+
+    private int Count(JokeStatus status) => all.Count(j => j.Status == status);
+
+    private static string Slug(JokeStatus status) => status switch
+    {
+        JokeStatus.Approved => "approved",
+        JokeStatus.Rejected => "rejected",
+        _ => "waiting"
+    };
+}

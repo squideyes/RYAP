@@ -1,0 +1,165 @@
+@page "/crew/emails/{Kind}"
+@attribute [Authorize]
+@inject IEmailTemplateStore Templates
+
+<PageTitle>@Title - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page crew-page">
+    <CrewNav Section="emails" />
+
+    @if (kind is not { } k)
+    {
+        <h1>No such email.</h1>
+        <p><a href="crew/emails">Back to the emails</a></p>
+    }
+    else
+    {
+        <h1>@EmailTemplates.Describe(k)</h1>
+
+        @if (message is not null)
+        {
+            <p class="crew-message good" role="status">@message</p>
+        }
+
+        <EditForm Model="Form" FormName="email" OnValidSubmit="SubmitAsync" class="crew-form">
+            <DataAnnotationsValidator />
+
+            <p class="field">
+                <label for="subject">Subject</label>
+                <InputText id="subject" @bind-Value="Form!.Subject" />
+                <ValidationMessage For="() => Form!.Subject" />
+            </p>
+
+            <p class="field">
+                <label for="body">Message</label>
+                <InputTextArea id="body" rows="14" @bind-Value="Form!.Body" />
+                <ValidationMessage For="() => Form!.Body" />
+            </p>
+
+            <p class="hint">A blank line starts a new paragraph. Links become clickable on their own.</p>
+
+            <div class="crew-actions">
+                <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button go">Save</button>
+                @if (custom)
+                {
+                    <button type="submit" name="Form.Action" value="@ResetAction" class="sketch-button">Back to the standard wording</button>
+                }
+            </div>
+        </EditForm>
+
+        <h2>Placeholders</h2>
+        <dl class="crew-placeholders">
+            @foreach (var (name, meaning) in EmailTemplates.Placeholders(k))
+            {
+                <dt><code>{{@name}}</code></dt>
+                <dd>@meaning</dd>
+            }
+        </dl>
+
+        <h2>How it looks</h2>
+        <p class="hint">With a made-up joke, as it's saved now.</p>
+        <div class="crew-preview">
+            <p class="crew-preview-subject"><b>Subject:</b> @preview!.Subject</p>
+            @((MarkupString)preview.Html)
+        </div>
+
+        <p><a href="crew/emails">Back to the emails</a></p>
+    }
+</div>
+
+@code {
+    private const string SaveAction = "save";
+    private const string ResetAction = "reset";
+
+    private static readonly Dictionary<string, string> Sample = new()
+    {
+        [EmailTemplates.AuthorName] = "Captain Bluebeard",
+        [EmailTemplates.AuthorLocation] = "Port Royal, Jamaica",
+        [EmailTemplates.Question] = "What be a pirate's favourite letter?",
+        [EmailTemplates.Answer] = "Ye'd think it be R, but his first love be the C.",
+        [EmailTemplates.SiteUrl] = "https://ryouapirate.com/",
+        [EmailTemplates.ApproveUrl] = "https://ryouapirate.com/moderate?t=…",
+        [EmailTemplates.RejectUrl] = "https://ryouapirate.com/moderate?t=…",
+        [EmailTemplates.EditUrl] = "https://ryouapirate.com/crew/jokes/76",
+        [EmailTemplates.LinkDays] = "14"
+    };
+
+    private EmailKind? kind;
+    private bool custom;
+    private string? message;
+    private RenderedEmail? preview;
+
+    [Parameter]
+    public string Kind { get; set; } = "";
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "email")]
+    private EmailForm? Form { get; set; }
+
+    private string Title => kind is { } k ? EmailTemplates.Describe(k) : "No such email";
+
+    protected override async Task OnInitializedAsync()
+    {
+        kind = Enum.TryParse<EmailKind>(Kind, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
+            && !int.TryParse(Kind, out _) ? parsed : null;
+
+        if (kind is { } k)
+        {
+            var wording = await LoadAsync(k);
+            Form ??= new EmailForm { Subject = wording.Subject, Body = wording.Body };
+        }
+
+        Form ??= new();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (kind is not { } k || Form is null)
+            return;
+
+        var cancellationToken = HttpContext.RequestAborted;
+
+        if (Form.Action == ResetAction)
+        {
+            await Templates.ResetAsync(k, cancellationToken);
+            message = "Back to the standard wording.";
+        }
+        else
+        {
+            await Templates.SaveAsync(k, new EmailTemplate(Form.Subject.Trim(), Form.Body.Trim()), cancellationToken);
+            message = "Saved. The next email of this kind uses it.";
+        }
+
+        var wording = await LoadAsync(k);
+        Form.Subject = wording.Subject;
+        Form.Body = wording.Body;
+    }
+
+    private async Task<EmailTemplate> LoadAsync(EmailKind k)
+    {
+        var cancellationToken = HttpContext.RequestAborted;
+        var wording = await Templates.GetAsync(k, cancellationToken);
+
+        custom = await Templates.IsCustomAsync(k, cancellationToken);
+        preview = EmailRenderer.Render(wording, Sample);
+
+        return wording;
+    }
+
+    private sealed class EmailForm
+    {
+        [Required(ErrorMessage = "Every email needs a subject."), StringLength(200)]
+        public string Subject { get; set; } = "";
+
+        [Required(ErrorMessage = "Say something, matey."), StringLength(5000)]
+        public string Body { get; set; } = "";
+
+        public string? Action { get; set; }
+    }
+}

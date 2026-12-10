@@ -1,0 +1,79 @@
+using RYAP.Core.Email;
+
+namespace RYAP.UnitTests.Core;
+
+public sealed class EmailRendererTests
+{
+    private const string Sneaky = "Why <b>did</b> the pirate?";
+
+    private static readonly Dictionary<string, string> Values = new()
+    {
+        [EmailTemplates.AuthorName] = Contributions.Name,
+        [EmailTemplates.Question] = Sneaky,
+        [EmailTemplates.SiteUrl] = "https://ryouapirate.test/"
+    };
+
+    [Fact]
+    public void Render_FillsThePlaceholders()
+    {
+        var email = EmailRenderer.Render(new("Ahoy {{AuthorName}}", "Q: {{ Question }}"), Values);
+
+        email.Subject.ShouldBe($"Ahoy {Contributions.Name}");
+        email.Text.ShouldBe($"Q: {Sneaky}");
+    }
+
+    [Fact]
+    public void Render_LeavesAnUnknownPlaceholderAsWritten()
+    {
+        var email = EmailRenderer.Render(new("Hi", "Hello {{Nobody}}"), Values);
+
+        email.Text.ShouldBe("Hello {{Nobody}}");
+    }
+
+    [Fact]
+    public void Render_EncodesWordingAndValuesInTheHtml()
+    {
+        var email = EmailRenderer.Render(new("Hi", "<i>Ahoy</i> {{Question}}"), Values);
+
+        email.Html.ShouldContain("&lt;i&gt;Ahoy&lt;/i&gt;");
+        email.Html.ShouldContain("Why &lt;b&gt;did&lt;/b&gt; the pirate?");
+        email.Html.ShouldNotContain("<b>");
+    }
+
+    [Fact]
+    public void Render_MakesParagraphsLineBreaksAndLinks()
+    {
+        var email = EmailRenderer.Render(new("Hi", "One\ntwo\n\nSee {{SiteUrl}}."), Values);
+
+        email.Html.ShouldContain("<p>One<br>two</p>");
+        email.Html.ShouldContain("<a href=\"https://ryouapirate.test/\"");
+        email.Html.ShouldContain("</a>.</p>");
+    }
+
+    [Fact]
+    public void Render_KeepsTheSubjectOnOneLine()
+    {
+        var email = EmailRenderer.Render(new("{{Question}}", "x"), new Dictionary<string, string>
+        {
+            [EmailTemplates.Question] = "Line one\nline two"
+        });
+
+        email.Subject.ShouldBe("Line one line two");
+    }
+
+    [Theory]
+    [InlineData(EmailKind.NewJoke)]
+    [InlineData(EmailKind.Received)]
+    [InlineData(EmailKind.Approved)]
+    [InlineData(EmailKind.Rejected)]
+    public void Default_UsesOnlyPlaceholdersItsKindOffers(EmailKind kind)
+    {
+        var offered = EmailTemplates.Placeholders(kind).Select(p => p.Name).ToDictionary(name => name, _ => "x");
+        var wording = EmailTemplates.Default(kind);
+
+        var email = EmailRenderer.Render(wording, offered);
+
+        email.Subject.ShouldNotContain("{{");
+        email.Text.ShouldNotContain("{{");
+    }
+}

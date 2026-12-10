@@ -23,6 +23,48 @@
     -webkit-user-drag: none;
 }
 
+/* The flag, laid back over the spot it was lifted from, flying from its pole (left edge). */
+.flag {
+    position: absolute;
+    left: 54.236%;
+    top: 1.122%;
+    width: 13.536%;
+    height: 8.866%;
+    pointer-events: none;
+    user-select: none;
+    transform-origin: 0 45%;
+}
+
+.defs {
+    position: absolute;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .flag {
+        filter: url(#flag-ripple);
+        animation: flutter 2.2s ease-in-out infinite;
+    }
+}
+
+@keyframes flutter {
+    0%,
+    100% {
+        transform: none;
+    }
+
+    25% {
+        transform: scaleX(0.95) skewY(-3deg);
+    }
+
+    50% {
+        transform: scaleX(1.01) skewY(1.5deg);
+    }
+
+    75% {
+        transform: scaleX(0.97) skewY(-1.5deg) scaleY(1.03);
+    }
+}
+
 .empty {
     position: absolute;
     left: 32%;
@@ -117,15 +159,12 @@
     cursor: progress;
 }
 
+/* "Q:" and "A:" start the line their text runs on. */
 .label {
-    font-size: 5cqi;
+    font-size: 4.4cqi;
     font-weight: 700;
     line-height: 1;
     color: #d0282b;
-}
-
-.back .label {
-    font-size: 4.4cqi;
 }
 
 .text {
@@ -414,10 +453,6 @@ button.chest:hover:not(:disabled) {
     }
 
     .label {
-        font-size: 5.6cqi;
-    }
-
-    .back .label {
         font-size: 4.6cqi;
     }
 
