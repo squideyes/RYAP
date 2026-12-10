@@ -76,8 +76,8 @@ or the Mailpit server Aspire runs locally.
 No sign-in is needed to rate, so a few things keep scores honest: a signed voter cookie that
 only a page view hands out (the API refuses a rating without one), at most
 `RatingRules.MaxVotersPerNetwork` voters per joke from one network (a keyed hash of the address,
-never the address), and a rate limit per IP. Behind a proxy the app must see the visitor's real
-address (forwarded headers), or everyone looks like one network.
+never the address), and a rate limit per IP. These, and the crew's sign-in throttle, need the
+visitor's real address: see [Behind a proxy](#behind-a-proxy).
 
 ## Database changes
 
@@ -88,7 +88,21 @@ first copying an existing database to `ryap.db.bak-<utc timestamp>` beside it.
 
 ```powershell
 docker build -t ryap .
-docker run -d --name ryap -p 8080:8080 -v ryap-data:/data ryap
+docker run -d --name ryap -p 127.0.0.1:8080:8080 -v ryap-data:/data ryap
 ```
 
 The SQLite file lives on the `/data` volume (`ConnectionStrings__ryap=Data Source=/data/ryap.db`).
+The port is bound to loopback so only the proxy on the droplet can reach it.
+
+### Behind a proxy
+
+On the droplet a reverse proxy (Caddy, say) takes HTTPS and passes requests to the container,
+naming the visitor in `X-Forwarded-For` and the scheme in `X-Forwarded-Proto`. The app believes
+those headers only from loopback and the networks in `ForwardedHeaders:KnownNetworks` (the image
+sets `172.16.0.0/12`, Docker's own networks); from anyone else they're ignored, so a visitor
+can't claim to be someone new. The app uses the right-most address, the one the proxy added.
+
+If the proxy reaches the app some other way, set `ForwardedHeaders__KnownNetworks__0` (a
+network such as `10.0.0.0/16`) or `ForwardedHeaders__KnownProxies__0` (one address) to match.
+If it's left wrong, every visitor looks like the proxy: they share one rate limit, one sign-in
+throttle, and three votes per joke.

@@ -18,8 +18,11 @@ WORKDIR /app
 RUN mkdir /data && chown "$APP_UID" /data
 VOLUME /data
 
+# The proxy in front reaches the container over a Docker network (172.16.0.0/12 by default),
+# so the app believes its X-Forwarded-For and X-Forwarded-Proto; nobody else may set them.
 ENV ASPNETCORE_HTTP_PORTS=8080 \
-    ConnectionStrings__ryap="Data Source=/data/ryap.db"
+    ConnectionStrings__ryap="Data Source=/data/ryap.db" \
+    ForwardedHeaders__KnownNetworks__0="172.16.0.0/12"
 EXPOSE 8080
 
 COPY --from=build /app .

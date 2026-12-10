@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Rewrite;
@@ -124,6 +125,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
 
+// Behind the droplet's proxy: believe X-Forwarded-For/-Proto only from the proxies named in settings.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    TrustedProxies.Configure(options, builder.Configuration.GetSection(TrustedProxies.Section)));
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -144,6 +149,9 @@ if (isModeration)
         Console.Out,
         CancellationToken.None);
 }
+
+// First, so everything after it (rate limits, sign-in throttle, rating networks) sees the visitor.
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {
