@@ -6,23 +6,39 @@
     min-height: 0;
 }
 
+/* Words on one line; rating, year and the count of jokes shown on the next. */
 .filter {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 2px 2px 10px;
-    border-bottom: 2px solid var(--ink);
+    display: grid;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding: 2px;
 }
 
-input {
-    flex: 1 1 auto;
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+
+input,
+select {
     min-width: 0;
-    padding: 6px 12px;
     font: inherit;
     color: var(--ink);
     background: #fffaf0;
     border: 2px solid var(--ink);
     border-radius: var(--sketchy);
+}
+
+input {
+    padding: 6px 12px;
+}
+
+select {
+    padding: 3px 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
 }
 
 input::placeholder {
@@ -32,6 +48,7 @@ input::placeholder {
 
 .shown {
     flex: 0 0 auto;
+    margin-left: auto;
     font-size: 0.9rem;
     color: var(--ink-soft);
 }
@@ -53,8 +70,7 @@ input::placeholder {
     overscroll-behavior: contain;
     list-style: none;
     scroll-snap-type: y mandatory;
-    scrollbar-width: thin;
-    scrollbar-color: var(--ink-soft) transparent;
+    scrollbar-color: #9c8a66 #f1e6cf;
 }
 
 li {

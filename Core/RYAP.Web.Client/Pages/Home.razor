@@ -11,7 +11,7 @@
 @switch (modal)
 {
     case Sheet.About:
-        <Modal Title="How this ship set sail" OnClose="Close">
+        <Modal Title="How this ship set sail" Wide="true" OnClose="Close">
             <AboutStory OnContribute="() => Open(Sheet.Contribute)" />
         </Modal>
         break;

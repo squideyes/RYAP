@@ -1,6 +1,6 @@
 @* A sheet of paper over the page. Escape, the close button or a click outside closes it. *@
 <div class="modal-backdrop" @onclick="CloseAsync">
-    <div class="modal @(Fills ? "tall" : null)" role="dialog" aria-modal="true" aria-labelledby="@headingId"
+    <div class="modal @(Fills ? "tall" : null) @(Wide ? "wide" : null)" role="dialog" aria-modal="true" aria-labelledby="@headingId"
          @onclick:stopPropagation="true" @onkeydown="OnKeyDownAsync">
         <header>
             <h2 id="@headingId" tabindex="-1" @ref="heading">@Title</h2>
@@ -21,6 +21,10 @@
 
     [Parameter, EditorRequired]
     public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A broader sheet, for words that read better with room (and a picture) beside them.</summary>
+    [Parameter]
+    public bool Wide { get; set; }
 
     /// <summary>The content scrolls a part of itself, so the sheet holds it at its own height.</summary>
     [Parameter]

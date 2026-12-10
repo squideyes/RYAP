@@ -1,17 +1,36 @@
 @using System.Globalization
-@* Every joke in one list, for those who'd rather read than flip. The filter on top narrows
-   it by any words of the joke or its teller's name or home; picking one unfurls it. *@
+@* Every joke in one list, for those who'd rather read than flip. The filters on top narrow
+   it by words (of the joke or its teller's name or home), rating and year; picking one unfurls it. *@
 <div class="all-jokes">
     <div class="filter">
-        <label class="visually-hidden" for="joke-filter">Filter the jokes</label>
+        <label class="visually-hidden" for="joke-filter">Filter the jokes by words</label>
         <input id="joke-filter" type="search" placeholder="Filter by word, name or place" autocomplete="off"
-               spellcheck="false" @bind="filter" @bind:event="oninput" />
-        <span class="shown" role="status">@ShownText</span>
+               spellcheck="false" @bind="words" @bind:event="oninput" />
+        <div class="choices">
+            <label class="visually-hidden" for="joke-rating">Rating</label>
+            <select id="joke-rating" @bind="rating">
+                <option value="">Any rating</option>
+                @for (var stars = RatingRules.MaxStars; stars >= 1; stars--)
+                {
+                    <option value="@stars">@(new string('★', stars))@(stars < RatingRules.MaxStars ? " and up" : "")</option>
+                }
+                <option value="@UnratedValue">Not rated yet</option>
+            </select>
+            <label class="visually-hidden" for="joke-year">Year added</label>
+            <select id="joke-year" @bind="year">
+                <option value="">Any year</option>
+                @foreach (var y in Years)
+                {
+                    <option value="@y">Added in @y</option>
+                }
+            </select>
+            <span class="shown" role="status">@ShownText</span>
+        </div>
     </div>
 
     @if (Shown.Count == 0)
     {
-        <p class="none">No jokes hold &ldquo;@filter.Trim()&rdquo;. Try fewer words?</p>
+        <p class="none">No jokes match all that. Try a looser filter?</p>
     }
     else
     {
@@ -36,7 +55,11 @@
 </div>
 
 @code {
-    private string filter = "";
+    private const string UnratedValue = "unrated";
+
+    private string words = "";
+    private string rating = "";
+    private string year = "";
 
     [Parameter, EditorRequired]
     public IReadOnlyList<Joke> Jokes { get; set; } = [];
@@ -46,7 +69,18 @@
 
     // Each joke that passes the filter, with its place in the whole deck.
     private List<(Joke Joke, int Index)> Shown =>
-        [.. Jokes.Select((joke, index) => (joke, index)).Where(x => JokeFilter.Matches(x.joke, filter))];
+        [.. Jokes.Select((joke, index) => (joke, index)).Where(x => Filter.Matches(x.joke))];
 
-    private string ShownText => string.IsNullOrWhiteSpace(filter) ? "" : $"{Shown.Count} / {Jokes.Count}";
+    private JokeFilter Filter => new()
+    {
+        Words = words,
+        MinStars = int.TryParse(rating, CultureInfo.InvariantCulture, out var stars) ? stars : null,
+        Unrated = rating == UnratedValue,
+        Year = int.TryParse(year, CultureInfo.InvariantCulture, out var added) ? added : null
+    };
+
+    // The years jokes were added, newest first.
+    private IEnumerable<int> Years => Jokes.Select(j => j.AddedOn.Year).Distinct().OrderDescending();
+
+    private string ShownText => Filter.IsEmpty ? "" : $"{Shown.Count} / {Jokes.Count}";
 }

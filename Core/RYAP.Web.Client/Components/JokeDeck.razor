@@ -23,7 +23,7 @@
                                 <span class="label" aria-hidden="true">A:</span>
                                 <span class="visually-hidden">Answer: </span>@KeepTogether(joke.Answer)
                             </p>
-                            <p class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</p>
+                            <p class="byline">&mdash; @joke.AuthorName, @Places.WithoutCountry(joke.AuthorLocation)</p>
                         </div>
                         @* Along the foot of the sail: the rating, level with the chest. *@
                         <div class="foot">
