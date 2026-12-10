@@ -8,8 +8,8 @@ using RYAP.Web.Notifications;
 namespace RYAP.IntegrationTests;
 
 /// <summary>
-/// A contribution emails the crew and thanks the teller; the crew's approve link puts the
-/// joke on the site and tells the teller so.
+/// A new teller confirms their address by a link; their joke then goes to the crew, whose
+/// approve link puts it on the site and tells the teller so.
 /// </summary>
 public sealed class ModerationTests : IAsyncLifetime
 {
@@ -48,20 +48,61 @@ public sealed class ModerationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Contribution_ThanksTheTeller()
+    public async Task Contribution_AsksANewTellerToConfirmTheirAddress()
+    {
+        var reply = await ContributeAsync();
+
+        reply.ConfirmEmail.ShouldBeTrue();
+        var email = await outbox.NextToAsync(Teller, Token);
+        email.Subject.ShouldBe("Confirm yer address, matey");
+        email.Text.ShouldContain(Question);
+        ConfirmLink(email.Text).AbsolutePath.ShouldBe("/confirm");
+    }
+
+    [Fact]
+    public async Task ConfirmLink_SendsTheHeldJokeToTheCrew()
     {
         await ContributeAsync();
+        var link = ConfirmLink((await outbox.NextToAsync(Teller, Token)).Text);
 
+        var page = await client.GetStringAsync(link, Token);
+        page.ShouldContain("Confirm yer address?");
+        page.ShouldContain(Teller);
+
+        var done = await SubmitAsync(link, page, "confirm");
+
+        done.ShouldContain("Aye, ye be confirmed!");
+        (await outbox.NextToAsync(Crew, Token)).Text.ShouldContain(Question);
+    }
+
+    [Fact]
+    public async Task Contribution_FromAConfirmedTeller_GoesStraightToTheCrewAndThanksThem()
+    {
+        await ContributeAndConfirmAsync();
+        await outbox.NextToAsync(Crew, Token);
+
+        var reply = await ContributeAsync("Why did the pirate blush");
+
+        reply.ConfirmEmail.ShouldBeFalse();
+        (await outbox.NextToAsync(Crew, Token)).Text.ShouldContain("Why did the pirate blush?");
         var thanks = await outbox.NextToAsync(Teller, Token);
-
-        thanks.Text.ShouldContain(Question);
         thanks.Subject.ShouldNotContain("{{");
+        thanks.Text.ShouldContain("Why did the pirate blush?");
+    }
+
+    [Fact]
+    public async Task ABadConfirmLink_ChangesNothing()
+    {
+        var html = await client.GetStringAsync("/confirm?t=forged", Token);
+
+        html.ShouldContain("that link be no good");
+        html.ShouldNotContain("<form");
     }
 
     [Fact]
     public async Task ApproveLink_PutsTheJokeOnTheSiteAndTellsTheTeller()
     {
-        await ContributeAsync();
+        await ContributeAndConfirmAsync();
         var approve = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Approve:");
 
         var confirm = await client.GetStringAsync(approve, Token);
@@ -73,14 +114,13 @@ public sealed class ModerationTests : IAsyncLifetime
 
         done.ShouldContain("Approved!");
         (await PublishedQuestionsAsync()).ShouldContain(Question);
-        await outbox.NextToAsync(Teller, Token);
         (await outbox.NextToAsync(Teller, Token)).Text.ShouldContain(Question);
     }
 
     [Fact]
     public async Task RejectLink_KeepsTheJokeOffTheSite()
     {
-        await ContributeAsync();
+        await ContributeAndConfirmAsync();
         var reject = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Reject:");
 
         var done = await ConfirmAsync(reject, await client.GetStringAsync(reject, Token));
@@ -98,23 +138,38 @@ public sealed class ModerationTests : IAsyncLifetime
         html.ShouldNotContain("<form");
     }
 
-    private async Task ContributeAsync()
+    private async Task<ContributionReply> ContributeAsync(string question = Question)
     {
         using var response = await client.PostAsJsonAsync(Paths.Contributions, new Contribution
         {
             Email = Teller,
             Name = "Captain Bluebeard",
             Location = "Port Royal, Jamaica",
-            Question = Question,
+            Question = question,
             Answer = "His old one was R–ecked."
         }, Token);
 
-        response.EnsureSuccessStatusCode();
+        return (await response.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ContributionReply>(Token))
+            .ShouldNotBeNull();
     }
 
-    private async Task<string> ConfirmAsync(Uri link, string confirmPage)
+    // A new teller's joke reaches the crew once they click the link in their confirm email.
+    private async Task ContributeAndConfirmAsync()
     {
-        using var response = await client.SubmitAsync(link.PathAndQuery, confirmPage, "moderate", [], Token);
+        await ContributeAsync();
+        var link = ConfirmLink((await outbox.NextToAsync(Teller, Token)).Text);
+
+        await SubmitAsync(link, await client.GetStringAsync(link, Token), "confirm");
+    }
+
+    private static Uri ConfirmLink(string text) =>
+        new(text.Split('\n').Select(line => line.Trim()).Single(line => line.Contains("/confirm?", StringComparison.Ordinal)));
+
+    private Task<string> ConfirmAsync(Uri link, string confirmPage) => SubmitAsync(link, confirmPage, "moderate");
+
+    private async Task<string> SubmitAsync(Uri link, string page, string form)
+    {
+        using var response = await client.SubmitAsync(link.PathAndQuery, page, form, [], Token);
 
         return await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(Token);
     }

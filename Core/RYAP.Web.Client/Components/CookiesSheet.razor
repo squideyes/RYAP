@@ -1,4 +1,4 @@
-@* Every cookie the site sets, and why. Keep it in step with VoterCookies, antiforgery and the crew cookie. *@
+@* Every cookie the site sets, and why. Keep it in step with VoterCookies, TellerCookies, antiforgery and the crew cookie. *@
 
 <div class="small-print">
     <p>
@@ -20,6 +20,11 @@
                     <td><code>ryap-voter</code></td>
                     <td>A random number, signed so it can't be forged, that lets the site remember your ratings and count one per browser.</td>
                     <td>2 years</td>
+                </tr>
+                <tr>
+                    <td><code>ryap-teller</code></td>
+                    <td>Set when you send a joke: your email, name and home port, encrypted, so the next joke starts filled in. "Scrub me from the log" on the joke form removes it.</td>
+                    <td>1 year</td>
                 </tr>
                 <tr>
                     <td><code>.AspNetCore.Antiforgery.…</code></td>

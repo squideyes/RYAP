@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using RYAP.Web.Notifications;
 using RYAP.Web.Ratings;
+using RYAP.Web.Tellers;
 
 namespace RYAP.UnitTests.Web;
 
@@ -27,11 +28,15 @@ internal sealed class TestServices
 
     public ModerationLinks Links => new(DataProtection, TestClock.Default);
 
+    public ConfirmationLinks Confirmations => new(DataProtection, TestClock.Default);
+
+    public TellerCookies Tellers => new(DataProtection);
+
     public VoterCookies Voters => new(DataProtection);
 
     public NetworkFingerprint Networks { get; } = new(new byte[32]);
 
-    public JokeEmails Emails => new(Queue, Links, Options.Create(Notifications), TestClock.Default);
+    public JokeEmails Emails => new(Queue, Links, Confirmations, Options.Create(Notifications), TestClock.Default);
 
     /// <summary>A request carrying a voter cookie as a page view would have issued it.</summary>
     public DefaultHttpContext WithVoterCookie()

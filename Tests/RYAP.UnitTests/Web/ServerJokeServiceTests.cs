@@ -12,6 +12,7 @@ public sealed class ServerJokeServiceTests
 {
     private const int NewJokeId = 76;
     private const int JokeId = 3;
+    private const int AuthorId = 12;
 
     private static readonly IPAddress HomeAddress = IPAddress.Parse("203.0.113.7");
 
@@ -23,7 +24,7 @@ public sealed class ServerJokeServiceTests
     public ServerJokeServiceTests()
     {
         service = new ServerJokeService(
-            repository, new ContributionValidator(), http, services.Emails, services.Voters, services.Networks,
+            repository, new ContributionValidator(), http, services.Emails, services.Voters, services.Tellers, services.Networks,
             TestClock.Default, NullLogger<ServerJokeService>.Instance);
     }
 
@@ -74,7 +75,7 @@ public sealed class ServerJokeServiceTests
     public async Task ContributeAsync_TellsTheCrewAndThanksTheTeller()
     {
         repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
-            .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId));
+            .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId, AuthorId, EmailConfirmed: true));
 
         await service.ContributeAsync(Contributions.Valid(), Token);
 
@@ -171,5 +172,85 @@ public sealed class ServerJokeServiceTests
 
         rating.ShouldBeNull();
         await repository.DidNotReceiveWithAnyArgs().RateAsync(default, default!, default, default, default, Token);
+    }
+
+    [Fact]
+    public async Task ContributeAsync_AsksANewTellerToConfirmTheirAddressFirst()
+    {
+        repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId, AuthorId, EmailConfirmed: false));
+
+        var result = await service.ContributeAsync(Contributions.Valid(), Token);
+
+        result.ShouldBe(ContributionResult.ConfirmEmail);
+        var email = services.Drain().ShouldHaveSingleItem();
+        (email.Kind, email.To).ShouldBe((EmailKind.ConfirmEmail, Contributions.Email));
+        var token = new Uri(email.Values[EmailTemplates.ConfirmUrl]).Query["?t=".Length..];
+        services.Confirmations.Read(Uri.UnescapeDataString(token))
+            .ShouldBe(new RYAP.Web.Tellers.AddressToConfirm(AuthorId, Contributions.Email));
+        await repository.DidNotReceiveWithAnyArgs().ConfirmEmailAsync(default, default!, default, Token);
+    }
+
+    [Fact]
+    public async Task ContributeAsync_TakesTheAddressOnTrustWhenEmailIsOff()
+    {
+        services.Notifications.ResendApiKey = null;
+        repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId, AuthorId, EmailConfirmed: false));
+
+        var result = await service.ContributeAsync(Contributions.Valid(), Token);
+
+        result.ShouldBe(ContributionResult.Accepted);
+        await repository.Received(1).ConfirmEmailAsync(
+            AuthorId, Contributions.Email, TestClock.DefaultNow.UtcDateTime, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ContributeAsync_SavesTheTidiedJoke()
+    {
+        repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId, AuthorId, EmailConfirmed: true));
+        var messy = Contributions.Valid();
+        messy.Email = $"  {Contributions.Email} ";
+        messy.Location = " Port Royal ,Jamaica ";
+        messy.Question = "  Why did the  pirate   blush ";
+        messy.Answer = " He saw the ship's bottom. ";
+
+        await service.ContributeAsync(messy, Token);
+
+        await repository.Received(1).SubmitAsync(
+            Arg.Is<Contribution>(c => c.Email == Contributions.Email && c.Location == Contributions.Location
+                && c.Question == "Why did the pirate blush?" && c.Answer == "He saw the ship's bottom!"),
+            Arg.Any<DateTime>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ContributeAsync_RemembersTheTellerInThisBrowser()
+    {
+        var context = new DefaultHttpContext();
+        http.HttpContext.Returns(context);
+        repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SubmissionReceipt(SubmissionOutcome.Saved, NewJokeId, AuthorId, EmailConfirmed: true));
+
+        await service.ContributeAsync(Contributions.Valid(), Token);
+
+        var next = new DefaultHttpContext();
+        next.Request.Headers.Cookie = context.Response.Headers.SetCookie.ToString().Split(';')[0];
+        http.HttpContext.Returns(next);
+        (await service.GetTellerAsync(Token)).ShouldBe(
+            new Teller(Contributions.Email, Contributions.Name, Contributions.Location));
+    }
+
+    [Fact]
+    public async Task ContributeAsync_DoesNotRememberATellerWhoseJokeWasADuplicate()
+    {
+        var context = new DefaultHttpContext();
+        http.HttpContext.Returns(context);
+        repository.SubmitAsync(Arg.Any<Contribution>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(new SubmissionReceipt(SubmissionOutcome.DuplicateQuestion));
+
+        await service.ContributeAsync(Contributions.Valid(), Token);
+
+        context.Response.Headers.SetCookie.ShouldBeEmpty();
     }
 }

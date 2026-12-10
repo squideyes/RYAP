@@ -8,7 +8,7 @@ internal static class Contributions
     public const string Name = "Captain Bluebeard";
     public const string Location = "Port Royal, Jamaica";
     public const string Question = "What is a pirate's favourite letter?";
-    public const string Answer = "Ye'd think it be R, but his first love be the C.";
+    public const string Answer = "Ye'd think it be R, but his first love be the C!";
 
     /// <summary>A seeded joke's setup, in different case, to hit the unique index.</summary>
     public const string SeededQuestionDifferentCase = "WHERE DID THE PIRATE HIDE HIS BOAT?";

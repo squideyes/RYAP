@@ -17,6 +17,13 @@ public interface IJokeRepository
     Task<SubmissionReceipt> SubmitAsync(
         Contribution contribution, DateTime nowUtc, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Marks a teller's address confirmed and hands back the jokes that were waiting on it.
+    /// Null when there's no teller with that id and address, or they're blocked.
+    /// </summary>
+    Task<EmailConfirmation?> ConfirmEmailAsync(
+        int authorId, string email, DateTime nowUtc, CancellationToken cancellationToken);
+
     Task<bool> SetStatusAsync(
         int jokeId, JokeStatus status, DateTime nowUtc, CancellationToken cancellationToken);
 

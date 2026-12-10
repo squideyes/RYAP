@@ -19,6 +19,9 @@ internal static class JokeEndpoints
         jokes.MapPost("/contributions", ContributeAsync)
             .RequireRateLimiting(ContributionPolicy);
 
+        jokes.MapGet("/teller", GetTellerAsync);
+        jokes.MapDelete("/teller", ForgetTellerAsync);
+
         jokes.MapGet("/my-ratings", GetMyRatingsAsync);
 
         jokes.MapPut("/{jokeId:int}/rating", RateAsync)
@@ -69,24 +72,40 @@ internal static class JokeEndpoints
         IJokeService jokes, CancellationToken cancellationToken) =>
         TypedResults.Ok(await jokes.GetShuffledJokesAsync(cancellationToken));
 
+    /// <summary>Who last sent a joke from this browser (from its <c>ryap-teller</c> cookie), or 204.</summary>
+    private static async Task<Results<Ok<Teller>, NoContent>> GetTellerAsync(
+        IJokeService jokes, CancellationToken cancellationToken) =>
+        await jokes.GetTellerAsync(cancellationToken) is { } teller
+            ? TypedResults.Ok(teller)
+            : TypedResults.NoContent();
+
+    /// <summary>Forgets who last sent a joke from this browser.</summary>
+    private static async Task<NoContent> ForgetTellerAsync(IJokeService jokes, CancellationToken cancellationToken)
+    {
+        await jokes.ForgetTellerAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     /// <summary>
-    /// Saves a visitor's joke as Submitted. It stays hidden until approved with
-    /// <c>RYAP.Web jokes approve &lt;id&gt;</c>.
+    /// Tidies a visitor's joke (trimmed, the setup ending in "?" and the zinger in "!") and
+    /// saves it as Submitted. If its teller's address isn't confirmed yet, they're emailed a
+    /// link to confirm it and the reply says so; the crew sees the joke once they click it.
     /// </summary>
-    private static async Task<Results<Accepted, ValidationProblem, Conflict<Microsoft.AspNetCore.Mvc.ProblemDetails>, ProblemHttpResult>> ContributeAsync(
+    private static async Task<Results<Accepted<ContributionReply>, ValidationProblem, Conflict<Microsoft.AspNetCore.Mvc.ProblemDetails>, ProblemHttpResult>> ContributeAsync(
         Contribution contribution,
         IValidator<Contribution> validator,
         IJokeService jokes,
         CancellationToken cancellationToken)
     {
-        var validation = await validator.ValidateAsync(contribution, cancellationToken);
+        var validation = await validator.ValidateAsync(contribution.Tidied(), cancellationToken);
 
         if (!validation.IsValid)
             return TypedResults.ValidationProblem(validation.ToDictionary());
 
         return await jokes.ContributeAsync(contribution, cancellationToken) switch
         {
-            ContributionResult.Accepted => TypedResults.Accepted((string?)null),
+            ContributionResult.Accepted => TypedResults.Accepted((string?)null, new ContributionReply(ConfirmEmail: false)),
+            ContributionResult.ConfirmEmail => TypedResults.Accepted((string?)null, new ContributionReply(ConfirmEmail: true)),
             ContributionResult.DuplicateQuestion => TypedResults.Conflict(new Microsoft.AspNetCore.Mvc.ProblemDetails
             {
                 Title = "Duplicate joke",

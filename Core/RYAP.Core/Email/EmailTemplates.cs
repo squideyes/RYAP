@@ -12,6 +12,7 @@ public static class EmailTemplates
     public const string RejectUrl = "RejectUrl";
     public const string EditUrl = "EditUrl";
     public const string LinkDays = "LinkDays";
+    public const string ConfirmUrl = "ConfirmUrl";
     public const string SenderName = "SenderName";
     public const string SenderEmail = "SenderEmail";
     public const string Message = "Message";
@@ -21,7 +22,7 @@ public static class EmailTemplates
         (AuthorName, "the teller's name"),
         (AuthorLocation, "where the teller hails from"),
         (Question, "the joke's setup"),
-        (Answer, "the punchline"),
+        (Answer, "the zinger"),
         (SiteUrl, "the site's address")
     ];
 
@@ -32,6 +33,7 @@ public static class EmailTemplates
     {
         EmailKind.NewJoke => "To the crew, when a joke is sent in",
         EmailKind.Received => "To the teller, when their joke is sent in",
+        EmailKind.ConfirmEmail => "To a new teller, to confirm their address before their joke goes to the crew",
         EmailKind.Approved => "To the teller, when their joke goes on the site",
         EmailKind.Rejected => "To the teller, when their joke is keelhauled",
         EmailKind.Message => "To the crew, when someone writes in from the Contact page",
@@ -55,6 +57,12 @@ public static class EmailTemplates
             (Message, "what they wrote"),
             (SiteUrl, "the site's address")
         ],
+        EmailKind.ConfirmEmail =>
+        [
+            .. Common,
+            (ConfirmUrl, "the link that confirms their address (after a click on a button)"),
+            (LinkDays, "how many days the link works")
+        ],
         _ => Common
     };
 
@@ -73,6 +81,27 @@ public static class EmailTemplates
             Edit it first: {{EditUrl}}
 
             The approve and reject links ask you to confirm, and work for {{LinkDays}} days.
+            """),
+
+        EmailKind.ConfirmEmail => new(
+            "Confirm yer address, matey",
+            """
+            Ahoy {{AuthorName}},
+
+            Thanks for sending in yer joke:
+
+            Q: {{Question}}
+            A: {{Answer}}
+
+            Before it goes to the captain, confirm this be yer address:
+
+            {{ConfirmUrl}}
+
+            The link works for {{LinkDays}} days, and you only need to do this once. If you
+            didn't send a joke, ignore this email and nothing more will come of it.
+
+            Marie, R-You A Pirate
+            {{SiteUrl}}
             """),
 
         EmailKind.Received => new(

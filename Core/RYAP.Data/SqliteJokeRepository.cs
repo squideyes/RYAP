@@ -8,11 +8,15 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 {
     private const string DateFormat = "yyyy-MM-dd";
 
-    private const string ModeratedSql = """
+    // A joke from a teller who hasn't confirmed their address yet stays out of the crew's sight.
+    private const string CrewCanSee = "(a.Email IS NULL OR a.EmailConfirmedOn IS NOT NULL)";
+
+    private const string ModeratedSql = $"""
         SELECT j.Id, j.Question, j.Answer, a.Name AS AuthorName, a.Location AS AuthorLocation,
                a.Email AS AuthorEmail, j.AddedOn, j.Status
         FROM Jokes j
         JOIN Authors a ON a.Id = j.AuthorId
+        WHERE {CrewCanSee}
         """;
 
     public async Task<IReadOnlyList<Joke>> GetApprovedAsync(CancellationToken cancellationToken)
@@ -50,7 +54,7 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
         await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         var row = await connection.QuerySingleOrDefaultAsync<ModeratedRow>(new CommandDefinition(
-            ModeratedSql + " WHERE j.Id = @Id", new { Id = jokeId }, cancellationToken: cancellationToken))
+            ModeratedSql + " AND j.Id = @Id", new { Id = jokeId }, cancellationToken: cancellationToken))
             .ConfigureAwait(false);
 
         return row is null ? null : ToModerated(row);
@@ -188,12 +192,12 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 
     public async Task<IReadOnlyList<PendingJoke>> GetSubmittedAsync(CancellationToken cancellationToken)
     {
-        const string sql = """
+        const string sql = $"""
             SELECT j.Id, j.Question, j.Answer, a.Name AS AuthorName,
                    a.Location AS AuthorLocation, a.Email AS AuthorEmail, j.UpdatedOn
             FROM Jokes j
             JOIN Authors a ON a.Id = j.AuthorId
-            WHERE j.Status = @Submitted
+            WHERE j.Status = @Submitted AND {CrewCanSee}
             ORDER BY j.Id
             """;
 
@@ -203,10 +207,12 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
             sql, new { Submitted = (int)JokeStatus.Submitted }, cancellationToken: cancellationToken))
             .ConfigureAwait(false);
 
-        return [.. rows.Select(r => new PendingJoke(
-            (int)r.Id, r.Question, r.Answer, r.AuthorName, r.AuthorLocation, r.AuthorEmail,
-            DateTime.Parse(r.UpdatedOn, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal)))];
+        return [.. rows.Select(ToPending)];
     }
+
+    private static PendingJoke ToPending(PendingRow r) => new(
+        (int)r.Id, r.Question, r.Answer, r.AuthorName, r.AuthorLocation, r.AuthorEmail,
+        DateTime.Parse(r.UpdatedOn, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal));
 
     public async Task<SubmissionReceipt> SubmitAsync(
         Contribution contribution, DateTime nowUtc, CancellationToken cancellationToken)
@@ -217,7 +223,7 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         var author = await connection.QuerySingleOrDefaultAsync<AuthorRow>(new CommandDefinition(
-            "SELECT Id, Status FROM Authors WHERE Email = @Email",
+            "SELECT Id, Status, EmailConfirmedOn FROM Authors WHERE Email = @Email",
             new { Email = contribution.Email.Trim() }, transaction, cancellationToken: cancellationToken))
             .ConfigureAwait(false);
 
@@ -266,7 +272,47 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
-        return new SubmissionReceipt(SubmissionOutcome.Saved, (int)jokeId);
+        return new SubmissionReceipt(
+            SubmissionOutcome.Saved, (int)jokeId, (int)authorId, author?.EmailConfirmedOn is not null);
+    }
+
+    public async Task<EmailConfirmation?> ConfirmEmailAsync(
+        int authorId, string email, DateTime nowUtc, CancellationToken cancellationToken)
+    {
+        await using var connection = await connections.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+        var author = await connection.QuerySingleOrDefaultAsync<AuthorRow>(new CommandDefinition(
+            "SELECT Id, Name, Status, EmailConfirmedOn FROM Authors WHERE Id = @Id AND Email = @Email",
+            new { Id = authorId, Email = email }, transaction, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
+
+        if (author is null or { Status: (long)AuthorStatus.Blacklisted })
+            return null;
+
+        if (author.EmailConfirmedOn is not null)
+            return new EmailConfirmation(author.Name, NewlyConfirmed: false, Held: []);
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            "UPDATE Authors SET EmailConfirmedOn = @Now WHERE Id = @Id",
+            new { Id = authorId, Now = ToText(nowUtc) }, transaction, cancellationToken: cancellationToken))
+            .ConfigureAwait(false);
+
+        var held = await connection.QueryAsync<PendingRow>(new CommandDefinition(
+            """
+            SELECT j.Id, j.Question, j.Answer, a.Name AS AuthorName,
+                   a.Location AS AuthorLocation, a.Email AS AuthorEmail, j.UpdatedOn
+            FROM Jokes j
+            JOIN Authors a ON a.Id = j.AuthorId
+            WHERE j.AuthorId = @Id AND j.Status = @Submitted
+            ORDER BY j.Id
+            """,
+            new { Id = authorId, Submitted = (int)JokeStatus.Submitted }, transaction,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        return new EmailConfirmation(author.Name, NewlyConfirmed: true, [.. held.Select(ToPending)]);
     }
 
     public async Task<bool> SetStatusAsync(
@@ -340,6 +386,8 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
     private sealed class AuthorRow
     {
         public long Id { get; init; }
+        public string Name { get; init; } = "";
         public long Status { get; init; }
+        public string? EmailConfirmedOn { get; init; }
     }
 }

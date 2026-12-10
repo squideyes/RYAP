@@ -16,5 +16,8 @@ public enum EmailKind
     Rejected,
 
     /// <summary>To the crew: someone wrote in from the Contact page.</summary>
-    Message
+    Message,
+
+    /// <summary>To a new teller: click to confirm yer address, and the joke goes to the crew.</summary>
+    ConfirmEmail
 }

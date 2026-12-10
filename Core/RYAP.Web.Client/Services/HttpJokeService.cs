@@ -10,6 +10,7 @@ public sealed class HttpJokeService(HttpClient http) : IJokeService
     public const string JokesPath = "api/v1/jokes";
     public const string ContributionsPath = "api/v1/jokes/contributions";
     public const string MyRatingsPath = "api/v1/jokes/my-ratings";
+    public const string TellerPath = "api/v1/jokes/teller";
 
     public static string RatingPath(int jokeId) =>
         string.Create(CultureInfo.InvariantCulture, $"api/v1/jokes/{jokeId}/rating");
@@ -26,7 +27,10 @@ public sealed class HttpJokeService(HttpClient http) : IJokeService
 
             return response.StatusCode switch
             {
-                HttpStatusCode.Accepted => ContributionResult.Accepted,
+                HttpStatusCode.Accepted =>
+                    await response.Content.ReadFromJsonAsync<ContributionReply>(cancellationToken) is { ConfirmEmail: true }
+                        ? ContributionResult.ConfirmEmail
+                        : ContributionResult.Accepted,
                 HttpStatusCode.Conflict => ContributionResult.DuplicateQuestion,
                 HttpStatusCode.BadRequest => ContributionResult.Invalid,
                 _ => ContributionResult.Failed
@@ -35,6 +39,34 @@ public sealed class HttpJokeService(HttpClient http) : IJokeService
         catch (HttpRequestException)
         {
             return ContributionResult.Failed;
+        }
+    }
+
+    public async Task<Teller?> GetTellerAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await http.GetAsync(TellerPath, cancellationToken);
+
+            return response.StatusCode == HttpStatusCode.OK
+                ? await response.Content.ReadFromJsonAsync<Teller>(cancellationToken)
+                : null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    public async Task ForgetTellerAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await http.DeleteAsync(TellerPath, cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            // The form clears itself anyway; the cookie goes next time.
         }
     }
 

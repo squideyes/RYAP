@@ -33,7 +33,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task SubmitAsync_SavesTheJokeHiddenUntilApproved()
     {
-        var receipt = await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+        var receipt = await SubmitConfirmedAsync(Contributions.Valid());
 
         receipt.Outcome.ShouldBe(SubmissionOutcome.Saved);
         (await repository.GetApprovedAsync(Token)).Count.ShouldBe(Contributions.SeededJokeCount);
@@ -58,7 +58,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task SubmitAsync_ReusesTheAuthorForTheSameEmail()
     {
-        await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+        await SubmitConfirmedAsync(Contributions.Valid());
 
         await repository.SubmitAsync(
             Contributions.Valid("Why couldn't the pirate play cards?", Contributions.Email.ToUpperInvariant()), Now, Token);
@@ -71,7 +71,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task SubmitAsync_IgnoresABlacklistedAuthor()
     {
-        await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+        await SubmitConfirmedAsync(Contributions.Valid());
         await BlacklistAsync(Contributions.Email);
 
         var receipt = await repository.SubmitAsync(
@@ -84,7 +84,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task SetStatusAsync_ApprovingPublishesTheJoke()
     {
-        await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+        await SubmitConfirmedAsync(Contributions.Valid());
         var id = (await repository.GetSubmittedAsync(Token)).Single().Id;
 
         var changed = await repository.SetStatusAsync(id, JokeStatus.Approved, Now, Token);
@@ -146,7 +146,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task RateAsync_ReturnsNullForAJokeThatIsNotShowing()
     {
-        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var pendingId = (await SubmitConfirmedAsync(Contributions.Valid())).JokeId!.Value;
 
         (await repository.RateAsync(pendingId, Voters.First, null, 3, Now, Token)).ShouldBeNull();
         (await repository.RateAsync(9999, Voters.First, null, 3, Now, Token)).ShouldBeNull();
@@ -180,7 +180,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task FindAsync_ReturnsAJokeWhateverItsStatus()
     {
-        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var pendingId = (await SubmitConfirmedAsync(Contributions.Valid())).JokeId!.Value;
 
         var joke = await repository.FindAsync(pendingId, Token);
 
@@ -219,7 +219,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task GetForModerationAsync_ListsEveryJokeNewestFirst()
     {
-        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var pendingId = (await SubmitConfirmedAsync(Contributions.Valid())).JokeId!.Value;
 
         var jokes = await repository.GetForModerationAsync(Token);
 
@@ -232,7 +232,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task UpdateAsync_ChangesTheJokeAndItsTeller()
     {
-        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var pendingId = (await SubmitConfirmedAsync(Contributions.Valid())).JokeId!.Value;
         var edit = new JokeEdit(pendingId, " What be a pirate's favourite letter? ", "Ye'd think R.", "Cap'n Ed", "Media, PA");
 
         var outcome = await repository.UpdateAsync(edit, Now, Token);
@@ -248,7 +248,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
     [Fact]
     public async Task UpdateAsync_RefusesAnotherJokesQuestion()
     {
-        var pendingId = (await repository.SubmitAsync(Contributions.Valid(), Now, Token)).JokeId!.Value;
+        var pendingId = (await SubmitConfirmedAsync(Contributions.Valid())).JokeId!.Value;
         var taken = (await repository.GetApprovedAsync(Token))[0];
 
         var outcome = await repository.UpdateAsync(
@@ -265,6 +265,77 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
             new JokeEdit(9999, Contributions.Question, Contributions.Answer, Contributions.Name, Contributions.Location), Now, Token);
 
         outcome.ShouldBe(EditOutcome.NotFound);
+    }
+
+
+    [Fact]
+    public async Task SubmitAsync_HoldsANewTellersJokeOutOfTheCrewsSight()
+    {
+        var receipt = await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+
+        receipt.EmailConfirmed.ShouldBeFalse();
+        receipt.AuthorId.ShouldNotBeNull();
+        (await repository.GetSubmittedAsync(Token)).ShouldBeEmpty();
+        (await repository.GetForModerationAsync(Token)).ShouldNotContain(j => j.Id == receipt.JokeId);
+        (await repository.FindAsync(receipt.JokeId!.Value, Token)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task ConfirmEmailAsync_ReleasesEveryJokeThatWaitedOnTheAddress()
+    {
+        var first = await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+        await repository.SubmitAsync(Contributions.Valid("Why couldn't the pirate play cards?"), Now, Token);
+
+        var confirmation = await repository.ConfirmEmailAsync(
+            first.AuthorId!.Value, Contributions.Email.ToUpperInvariant(), Now, Token);
+
+        confirmation.ShouldNotBeNull();
+        confirmation.NewlyConfirmed.ShouldBeTrue();
+        confirmation.AuthorName.ShouldBe(Contributions.Name);
+        confirmation.Held.Select(j => j.Id).ShouldBe(
+            (await repository.GetSubmittedAsync(Token)).Select(j => j.Id));
+        confirmation.Held.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ConfirmEmailAsync_LetsLaterJokesStraightThrough()
+    {
+        await SubmitConfirmedAsync(Contributions.Valid());
+
+        var later = await repository.SubmitAsync(Contributions.Valid("Why couldn't the pirate play cards?"), Now, Token);
+
+        later.EmailConfirmed.ShouldBeTrue();
+        var again = (await repository.ConfirmEmailAsync(later.AuthorId!.Value, Contributions.Email, Now, Token)).ShouldNotBeNull();
+        again.NewlyConfirmed.ShouldBeFalse();
+        again.Held.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ConfirmEmailAsync_RefusesAnAddressThatIsNotTheTellers()
+    {
+        var receipt = await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+
+        (await repository.ConfirmEmailAsync(receipt.AuthorId!.Value, "someone@example.com", Now, Token)).ShouldBeNull();
+        (await repository.GetSubmittedAsync(Token)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ConfirmEmailAsync_RefusesABlacklistedTeller()
+    {
+        var receipt = await repository.SubmitAsync(Contributions.Valid(), Now, Token);
+        await BlacklistAsync(Contributions.Email);
+
+        (await repository.ConfirmEmailAsync(receipt.AuthorId!.Value, Contributions.Email, Now, Token)).ShouldBeNull();
+    }
+
+    private async Task<SubmissionReceipt> SubmitConfirmedAsync(Contribution contribution)
+    {
+        var receipt = await repository.SubmitAsync(contribution, Now, Token);
+
+        if (receipt.AuthorId is { } authorId)
+            await repository.ConfirmEmailAsync(authorId, contribution.Email, Now, Token);
+
+        return receipt;
     }
 
     private async Task<int> FirstApprovedIdAsync() => (await repository.GetApprovedAsync(Token))[0].Id;

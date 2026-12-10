@@ -1,12 +1,14 @@
 using RYAP.Core;
 using RYAP.Core.Email;
 using RYAP.Web.Notifications;
+using RYAP.Web.Tellers;
 
 namespace RYAP.UnitTests.Web;
 
 public sealed class JokeEmailsTests
 {
     private const int JokeId = 76;
+    private const int AuthorId = 12;
 
     private static readonly PendingJoke Pending = new(
         JokeId, Contributions.Question, Contributions.Answer, Contributions.Name, Contributions.Location,
@@ -81,4 +83,36 @@ public sealed class JokeEmailsTests
 
     private ModerationRequest? Token(string url) =>
         services.Links.Read(Uri.UnescapeDataString(url[(url.IndexOf("?t=", StringComparison.Ordinal) + 3)..]));
+
+    [Fact]
+    public void ConfirmAddress_SendsOnlyTheTellerALinkForTheirAddress()
+    {
+        services.Emails.ConfirmAddress(Pending, AuthorId);
+
+        var email = services.Drain().ShouldHaveSingleItem();
+        (email.Kind, email.To).ShouldBe((EmailKind.ConfirmEmail, Contributions.Email));
+        var url = new Uri(email.Values[EmailTemplates.ConfirmUrl]);
+        url.GetLeftPart(UriPartial.Path).ShouldBe($"{TestServices.Site}confirm");
+        services.Confirmations.Read(Uri.UnescapeDataString(url.Query["?t=".Length..]))
+            .ShouldBe(new AddressToConfirm(AuthorId, Contributions.Email));
+        email.Values[EmailTemplates.LinkDays].ShouldBe("7");
+    }
+
+    [Fact]
+    public void ConfirmAddress_SendsNothingWhenEmailIsOff()
+    {
+        services.Notifications.SiteUrl = null;
+
+        services.Emails.ConfirmAddress(Pending, AuthorId);
+
+        services.Drain().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void Released_TellsOnlyTheCrew()
+    {
+        services.Emails.Released(Pending);
+
+        services.Drain().ShouldHaveSingleItem().Kind.ShouldBe(EmailKind.NewJoke);
+    }
 }

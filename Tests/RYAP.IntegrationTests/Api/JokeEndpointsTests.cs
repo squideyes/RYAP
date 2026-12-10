@@ -70,6 +70,39 @@ public sealed class JokeEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Contribute_RefusesAHomePortThatIsNotTownAndRegion()
+    {
+        var contribution = Valid(NewQuestion);
+        contribution.Location = "The Seven Seas";
+
+        using var response = await client.PostAsJsonAsync(Paths.Contributions, contribution, Token);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Token);
+        problem.ShouldNotBeNull().Errors.ShouldContainKey(nameof(Contribution.Location));
+    }
+
+    [Fact]
+    public async Task Teller_IsRememberedAfterAJokeUntilForgotten()
+    {
+        using (var before = await client.GetAsync(Paths.Teller, Token))
+            before.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var contribution = Valid(NewQuestion);
+        contribution.Location = "  Port Royal ,Jamaica ";
+        using (var sent = await client.PostAsJsonAsync(Paths.Contributions, contribution, Token))
+            sent.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        var teller = await client.GetFromJsonAsync<Teller>(Paths.Teller, Token);
+        teller.ShouldBe(new Teller("bluebeard@example.com", "Captain Bluebeard", "Port Royal, Jamaica"));
+
+        using (var forgot = await client.DeleteAsync(Paths.Teller, Token))
+            forgot.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var after = await client.GetAsync(Paths.Teller, Token);
+        after.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
     public async Task Contribute_IsRateLimited()
     {
         await using var limited = new RyapFactory(contributionPermitLimit: 1);

@@ -11,6 +11,12 @@ public interface IJokeService
     Task<ContributionResult> ContributeAsync(
         Contribution contribution, CancellationToken cancellationToken);
 
+    /// <summary>Who last sent a joke from this browser, or null when nobody has (or they asked to be forgotten).</summary>
+    Task<Teller?> GetTellerAsync(CancellationToken cancellationToken);
+
+    /// <summary>Stops this browser remembering who sent its last joke.</summary>
+    Task ForgetTellerAsync(CancellationToken cancellationToken);
+
     /// <summary>The current visitor's ratings, by joke id.</summary>
     Task<IReadOnlyDictionary<int, int>> GetMyRatingsAsync(CancellationToken cancellationToken);
 

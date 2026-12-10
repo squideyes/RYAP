@@ -78,3 +78,9 @@
         text-align: left;
     }
 }
+
+.remembered {
+    grid-column: 2;
+    margin: -4px 0 4px;
+    font-size: 0.95em;
+}

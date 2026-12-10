@@ -1,0 +1,92 @@
+@page "/confirm"
+@using RYAP.Core
+@using RYAP.Web.Notifications
+@using RYAP.Web.Tellers
+@inject ConfirmationLinks Links
+@inject IJokeRepository Jokes
+@inject JokeEmails Emails
+@inject TimeProvider Clock
+
+<PageTitle>Confirm yer address - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page">
+    @if (address is null || gone)
+    {
+        <h1>Arrr, that link be no good.</h1>
+        <p>
+            It may have expired (they last @ConfirmationLinks.Lifetime.TotalDays days) or been mangled on the way.
+            Send yer joke again and we'll send a fresh one.
+        </p>
+    }
+    else if (confirmation is { NewlyConfirmed: true })
+    {
+        <h1>Aye, ye be confirmed!</h1>
+        <p>
+            Thanks, @confirmation.AuthorName. @HeldText Yer next jokes from @address.Email go straight to the captain.
+        </p>
+    }
+    else if (confirmation is not null)
+    {
+        <h1>Ye were already confirmed.</h1>
+        <p>@address.Email be good to go: send in as many jokes as ye like.</p>
+    }
+    else
+    {
+        <h1>Confirm yer address?</h1>
+        <p>Is <b>@address.Email</b> yer email address? Say so, and yer joke goes to the captain.</p>
+        <EditForm Model="Form" FormName="confirm" OnValidSubmit="ConfirmAsync">
+            <button type="submit" class="sketch-button go">Aye, that be me</button>
+        </EditForm>
+    }
+
+    <p><a href="">Weigh anchor fer the jokes</a></p>
+</div>
+
+@code {
+    private AddressToConfirm? address;
+    private EmailConfirmation? confirmation;
+    private bool gone;
+
+    [SupplyParameterFromQuery(Name = ConfirmationLinks.TokenParameter)]
+    public string? Token { get; set; }
+
+    [SupplyParameterFromForm(FormName = "confirm")]
+    public ConfirmModel? Form { get; set; }
+
+    private string HeldText => confirmation?.Held.Count switch
+    {
+        null or 0 => "",
+        1 => "Yer joke be on its way to the captain.",
+        _ => "Yer jokes be on their way to the captain."
+    };
+
+    protected override void OnInitialized()
+    {
+        Form ??= new();
+        address = Links.Read(Token);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (address is null)
+            return;
+
+        confirmation = await Jokes.ConfirmEmailAsync(
+            address.AuthorId, address.Email, Clock.GetUtcNow().UtcDateTime, CancellationToken.None);
+
+        if (confirmation is null)
+        {
+            gone = true;
+            return;
+        }
+
+        foreach (var joke in confirmation.Held)
+            Emails.Released(joke);
+    }
+
+    public sealed class ConfirmModel;
+}

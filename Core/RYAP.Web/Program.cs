@@ -22,6 +22,7 @@ using RYAP.Web.Crew;
 using RYAP.Web.Moderation;
 using RYAP.Web.Notifications;
 using RYAP.Web.Ratings;
+using RYAP.Web.Tellers;
 using Serilog;
 
 if (CrewCommand.Matches(args))
@@ -83,6 +84,8 @@ builder.Services.AddOptions<NotificationOptions>()
     .Configure(options => options.Smtp ??= smtp);
 builder.Services.AddSingleton<EmailQueue>();
 builder.Services.AddSingleton<ModerationLinks>();
+builder.Services.AddSingleton<ConfirmationLinks>();
+builder.Services.AddSingleton<TellerCookies>();
 builder.Services.AddSingleton<JokeEmails>();
 builder.Services.AddSingleton<IEmailTemplateStore>(services =>
     new FileEmailTemplateStore(Path.Combine(DataDirectory(services), "email-templates")));

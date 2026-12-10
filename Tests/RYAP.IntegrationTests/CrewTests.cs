@@ -90,7 +90,7 @@ public sealed class CrewTests : IAsyncLifetime
     {
         await SignInAsync(Password);
         await ContributeAsync();
-        await outbox.NextToAsync(Teller, Token);
+        await ConfirmAddressAsync();
 
         var list = await client.GetStringAsync("/crew", Token);
         list.ShouldContain(Question);
@@ -116,7 +116,7 @@ public sealed class CrewTests : IAsyncLifetime
     public async Task Crew_CanRewordAnEmail()
     {
         await SignInAsync(Password);
-        const string editor = "/crew/emails/received";
+        const string editor = "/crew/emails/confirmemail";
 
         using var response = await client.SubmitAsync(editor, await client.GetStringAsync(editor, Token), "email",
         [
@@ -169,6 +169,19 @@ public sealed class CrewTests : IAsyncLifetime
         }, Token);
 
         response.EnsureSuccessStatusCode();
+    }
+
+    // A new teller's joke waits unseen until they click the link in their confirm email.
+    private async Task ConfirmAddressAsync()
+    {
+        var email = await outbox.NextToAsync(Teller, Token);
+        var link = new Uri(email.Text.Split('\n').Select(line => line.Trim())
+            .Single(line => line.Contains("/confirm?", StringComparison.Ordinal)));
+
+        using var response = await client.SubmitAsync(
+            link.PathAndQuery, await client.GetStringAsync(link, Token), "confirm", [], Token);
+
+        (await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(Token)).ShouldContain("Aye, ye be confirmed!");
     }
 
     private async Task<int> WaitingJokeIdAsync()
