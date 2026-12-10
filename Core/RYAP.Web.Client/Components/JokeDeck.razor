@@ -1,42 +1,80 @@
-<div class="deck" @onkeydown="OnKeyDownAsync">
-    @if (Jokes.Count == 0)
-    {
-        <p class="empty">The deck be empty. Send in a joke!</p>
-    }
-    else
-    {
-        var joke = Current;
+@* The ship: the joke is painted on its sail, the cannons deal the next one. *@
+<div class="voyage" @onkeydown="OnKeyDownAsync">
+    <div class="scene">
+        <img class="ship" src="images/ship.webp" width="1086" height="891"
+             alt="The captain at the wheel of his little ship, sailing the waves" />
 
-        <div class="pile">
-            <div @key="joke.Id" class="card @(flipped ? "flipped" : null) @deal"
-                 @ontouchstart="OnTouchStart" @ontouchend="OnTouchEndAsync">
-                <button type="button" class="face front" inert="@flipped" @ref="front"
-                        disabled="@(!RendererInfo.IsInteractive)" @onclick="Flip">
-                    <span class="label">Q:</span>
-                    <span class="text">@joke.Question</span>
-                    <span class="hint">@(RendererInfo.IsInteractive ? "Tap to flip ↻" : "Loading the deck…")</span>
-                </button>
+        @if (Jokes.Count == 0)
+        {
+            <p class="empty">The hold be empty. Send in a joke!</p>
+        }
+        else
+        {
+            var joke = Current;
 
-                <div class="face back" inert="@(!flipped)" tabindex="-1" @ref="back">
-                    <span class="label">A:</span>
-                    <p class="text">@joke.Answer</p>
-                    <p class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</p>
-                    <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" OnRate="RateAsync" />
-                    @if (note is not null)
+            <div @key="joke.Id" class="rig @RigClass" @ontouchstart="OnTouchStart" @ontouchend="OnTouchEndAsync">
+                <div class="sail">
+                    <SailCloth />
+
+                    @if (flipped)
                     {
-                        <p class="note" role="status">@note</p>
+                        <button type="button" class="face back" @ref="back" disabled="@Busy" @onclick="FlipAsync">
+                            <span class="label" aria-hidden="true">A:</span>
+                            <span class="text @SizeClass(joke.Answer)"><span class="visually-hidden">Answer: </span>@KeepTogether(joke.Answer)</span>
+                            <span class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</span>
+                            <span class="hint">Tap to flip back ↺</span>
+                        </button>
                     }
-                    <button type="button" class="flip-back" @onclick="Flip">↺ Flip back</button>
+                    else
+                    {
+                        <button type="button" class="face front" @ref="front"
+                                disabled="@(!RendererInfo.IsInteractive || Busy)" @onclick="FlipAsync">
+                            <span class="label" aria-hidden="true">Q:</span>
+                            <span class="text @SizeClass(joke.Question)"><span class="visually-hidden">Question: </span>@KeepTogether(joke.Question)</span>
+                            <span class="hint">@(RendererInfo.IsInteractive ? "Tap to flip ↻" : "Hoisting the sail…")</span>
+                        </button>
+                    }
+                </div>
+
+                <Spar />
+                <div class="boom">
+                    <span class="bundle"></span>
+                    <Spar Boom="true" />
                 </div>
             </div>
-        </div>
 
-        <nav class="controls" aria-label="Deck">
-            <button type="button" class="sketch-button" aria-label="Previous joke"
-                    disabled="@(!RendererInfo.IsInteractive)" @onclick="PreviousAsync">◀</button>
+            <button type="button" class="cannon port @(pressed == Side.Port ? "pressed" : null)" aria-label="Previous joke"
+                    disabled="@(!RendererInfo.IsInteractive)" @onclick="PreviousAsync"
+                    @onpointerdown="() => Press(Side.Port)" @onpointerup="Release" @onpointerleave="Release" @onpointercancel="Release">
+                <span class="barrel"><img src="images/cannon-port.webp" width="142" height="90" alt="" /></span>
+            </button>
+            <button type="button" class="cannon starboard @(pressed == Side.Starboard ? "pressed" : null)" aria-label="Next joke"
+                    disabled="@(!RendererInfo.IsInteractive)" @onclick="NextAsync"
+                    @onpointerdown="() => Press(Side.Starboard)" @onpointerup="Release" @onpointerleave="Release" @onpointercancel="Release">
+                <span class="barrel"><img src="images/cannon-starboard.webp" width="137" height="84" alt="" /></span>
+            </button>
+
+            @if (portShots > 0)
+            {
+                <span @key="@($"port-{portShots}")" class="puff port" aria-hidden="true"></span>
+            }
+            @if (starboardShots > 0)
+            {
+                <span @key="@($"starboard-{starboardShots}")" class="puff starboard" aria-hidden="true"></span>
+            }
+
             <span class="count" aria-live="polite">@(Index + 1) of @Jokes.Count</span>
-            <button type="button" class="sketch-button" aria-label="Next joke"
-                    disabled="@(!RendererInfo.IsInteractive)" @onclick="NextAsync">▶</button>
-        </nav>
+        }
+    </div>
+
+    @if (Jokes.Count > 0)
+    {
+        <div class="verdict @(flipped ? null : "stowed")" inert="@(!flipped)">
+            <StarRating Mine="MyStars" Rating="Current.Rating" Disabled="rating" OnRate="RateAsync" />
+            @if (note is not null)
+            {
+                <p class="note" role="status">@note</p>
+            }
+        </div>
     }
 </div>

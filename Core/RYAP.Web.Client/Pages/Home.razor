@@ -30,23 +30,18 @@
 }
 
 <div class="stage" inert="@(modal != Sheet.None)">
-    <div class="masthead">
-        <img class="captain" src="images/pirate.gif" width="244" height="314"
-             alt="The captain: a cartoon pirate with an eye patch, at his ship's wheel" />
+    <header class="masthead">
+        <h1 class="title">
+            <img src="images/title.webp" width="757" height="140" alt="R-you a pirate?" />
+        </h1>
+        <p class="tagline">Flip a card, have a laugh, rate it, then pass it on.</p>
+        <nav class="actions" aria-label="More">
+            <SheetLink Class="sketch-button go" Href="contribute" OnOpen="() => Open(Sheet.Contribute)">✎ Add yer joke</SheetLink>
+            <SheetLink Class="sketch-button" Href="about" OnOpen="() => Open(Sheet.About)">About</SheetLink>
+        </nav>
+    </header>
 
-        <div class="hail">
-            <h1 class="title">
-                <img src="images/title.jpg" width="406" height="107" alt="R-you a pirate?" />
-            </h1>
-            <p class="tagline">Flip a card, have a laugh, rate it, then pass it on.</p>
-            <nav class="actions" aria-label="More">
-                <SheetLink Class="sketch-button go" Href="contribute" OnOpen="() => Open(Sheet.Contribute)">✎ Add yer joke</SheetLink>
-                <SheetLink Class="sketch-button" Href="about" OnOpen="() => Open(Sheet.About)">About</SheetLink>
-            </nav>
-        </div>
-    </div>
-
-    <section class="board" aria-label="The joke deck">
+    <section class="jokes" aria-label="The jokes">
         @if (Jokes is null || MyRatings is null)
         {
             <p class="loading">Hoisting the jokes&hellip;</p>

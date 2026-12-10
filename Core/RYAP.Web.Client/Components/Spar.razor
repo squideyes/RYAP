@@ -1,0 +1,52 @@
+@* A wooden spar, inked like the ship. The yard (top) carries the four robands that hold
+   the sail's head; the boom (bottom) is lashed to the sail's two lower corners. *@
+@if (Boom)
+{
+    <svg class="spar boom-spar" viewBox="0 0 676 36" aria-hidden="true" focusable="false">
+        <g class="inked">
+            <path class="wood" d="M10 9 Q338 3 666 9 Q674 18 666 28 Q338 34 10 28 Q2 18 10 9 Z" />
+            <path class="grain" d="M40 14 Q180 11 300 13 M380 22 Q520 25 640 21 M120 25 Q200 27 260 25" />
+            <path class="shine" d="M30 11.5 Q338 6.5 650 11.5" />
+            <path class="cap" d="M18 9.5 Q12 18 18 27.5 M658 9.5 Q664 18 658 27.5" />
+        </g>
+        @foreach (var x in clews)
+        {
+            <g class="rope" transform="translate(@x 0)">
+                <path class="rope-ink" d="M-7 5 L-1 31 M0 5 L6 31 M7 5 L13 31" /><path class="line" d="M-7 5 L-1 31 M0 5 L6 31 M7 5 L13 31" />
+            </g>
+        }
+    </svg>
+}
+else
+{
+    <svg class="spar yard-spar" viewBox="0 0 740 64" aria-hidden="true" focusable="false">
+        <g class="inked">
+            <path class="wood" d="M10 10 Q370 1 730 10 Q739 22 730 34 Q370 43 10 34 Q1 22 10 10 Z" />
+            <path class="grain" d="M44 16 Q200 12 300 15 M420 28 Q560 31 700 26 M120 29 Q220 32 300 30 M470 14 Q600 12 690 15" />
+            <path class="shine" d="M30 13 Q370 5 712 13" />
+            <path class="cap" d="M20 10.5 Q13 22 20 33.5 M720 10.5 Q727 22 720 33.5" />
+            @* Where the yard crosses the mast: a lashing. *@
+            <path class="rope-ink" d="M300 4 L336 40 M336 4 L300 40 M304 2 L304 42 M332 2 L332 42" /><path class="line" d="M300 4 L336 40 M336 4 L300 40 M304 2 L304 42 M332 2 L332 42" />
+        </g>
+        @foreach (var x in robands)
+        {
+            <g class="rope" transform="translate(@x 0)">
+                <path class="rope-ink" d="M-8 6 L0 38 M-1 6 L7 38 M6 6 L14 38" /><path class="line" d="M-8 6 L0 38 M-1 6 L7 38 M6 6 L14 38" />
+                <path class="rope-ink" d="M3 38 C1 46 -2 50 1 56 C4 60 9 58 9 52 C9 47 6 43 5 38" /><path class="line" d="M3 38 C1 46 -2 50 1 56 C4 60 9 58 9 52 C9 47 6 43 5 38" />
+            </g>
+            <circle class="grommet-ink" cx="@(x + 4)" cy="53" r="4.5" /><circle class="grommet" cx="@(x + 4)" cy="53" r="4.5" />
+        }
+    </svg>
+}
+
+@code {
+    // Along the yard: four robands, spread over the sail's head (73..717), clear of the mast (300..336).
+    private static readonly int[] robands = [125, 260, 530, 665];
+
+    // Along the boom: the sail's two lower corners.
+    private static readonly int[] clews = [26, 650];
+
+    /// <summary>The lower spar (boom) instead of the upper one (yard).</summary>
+    [Parameter]
+    public bool Boom { get; set; }
+}

@@ -5,28 +5,49 @@ using RYAP.Core;
 namespace RYAP.Web.Client.Components;
 
 /// <summary>
-/// The jokes as a deck of cards: one at a time, flip for the punchline, rate it, deal the
-/// next. Swipe, the arrow keys or the buttons move through it, wrapping at either end.
+/// The jokes on the ship's sail, one at a time. Tapping the sail rolls it up onto the
+/// lower spar and lets it down again with the punchline. The cannons (or a swipe, or the
+/// arrow keys) bring in the next joke, wrapping at either end.
 /// </summary>
 public partial class JokeDeck
 {
     private const double SwipeDistance = 50;
+    private const int LongText = 70;
+    private static readonly TimeSpan FurlTime = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan UnfurlTime = TimeSpan.FromMilliseconds(700);
 
     private ElementReference front;
     private ElementReference back;
     private bool flipped;
     private bool moveFocus;
     private bool rating;
-    private string? deal;
+    private Roll roll;
+    private Side pressed;
+    private int portShots;
+    private int starboardShots;
     private string? note;
     private int shownIndex = -1;
     private double touchX;
     private double touchY;
 
+    private enum Roll
+    {
+        None,
+        Up,
+        Down
+    }
+
+    private enum Side
+    {
+        None,
+        Port,
+        Starboard
+    }
+
     [Inject]
     private IJokeService JokeService { get; set; } = default!;
 
-    /// <summary>The deck, in the order it's dealt. Ratings update it in place.</summary>
+    /// <summary>The jokes, in the order they're shown. Ratings update it in place.</summary>
     [Parameter, EditorRequired]
     public List<Joke> Jokes { get; set; } = [];
 
@@ -44,15 +65,34 @@ public partial class JokeDeck
 
     private int? MyStars => MyRatings.TryGetValue(Current.Id, out var stars) ? stars : null;
 
+    private bool Busy => roll == Roll.Up;
+
+    private string? RigClass => roll switch
+    {
+        Roll.Up => "furling",
+        Roll.Down => "unfurling",
+        _ => null
+    };
+
+    private static string? SizeClass(string text) => text.Length > LongText ? "long" : null;
+
+    // "R–cana" is one word: keep a line from breaking at its dash (word joiners around it).
+    private static string KeepTogether(string text) => text
+        .Replace("R–", "R⁠–⁠", StringComparison.Ordinal)
+        .Replace("R-", "R⁠-⁠", StringComparison.Ordinal);
+
     protected override void OnParametersSet()
     {
-        // A new card is always dealt face down.
-        if (Index != shownIndex)
-        {
-            flipped = false;
-            note = null;
-            shownIndex = Index;
-        }
+        // A new joke always arrives question side out, its sail dropping from the yard.
+        if (Index == shownIndex)
+            return;
+
+        if (shownIndex >= 0)
+            _ = SettleAsync();
+
+        flipped = false;
+        note = null;
+        shownIndex = Index;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -64,25 +104,60 @@ public partial class JokeDeck
         await (flipped ? back : front).FocusAsync();
     }
 
-    private void Flip()
+    // Roll the sail up onto the boom, turn it over at the top, let it drop again. The
+    // timings match the furl and unfurl animations in JokeDeck.razor.css.
+    private async Task FlipAsync()
     {
+        if (roll == Roll.Up)
+            return;
+
+        var joke = Index;
+
+        roll = Roll.Up;
+        await Task.Delay(FurlTime);
+
+        if (joke != Index)
+            return;
+
         flipped = !flipped;
         moveFocus = true;
+        await SettleAsync();
     }
 
-    private Task NextAsync() => MoveAsync(1, "deal-next");
-
-    private Task PreviousAsync() => MoveAsync(-1, "deal-prev");
-
-    private Task MoveAsync(int step, string animation)
+    private async Task SettleAsync()
     {
-        if (Jokes.Count == 0)
-            return Task.CompletedTask;
+        var joke = Index;
 
-        deal = animation;
+        roll = Roll.Down;
+        StateHasChanged();
+        await Task.Delay(UnfurlTime);
 
-        return IndexChanged.InvokeAsync((Index + step + Jokes.Count) % Jokes.Count);
+        if (joke != Index || roll != Roll.Down)
+            return;
+
+        roll = Roll.None;
+        StateHasChanged();
     }
+
+    private void Press(Side side) => pressed = side;
+
+    private void Release() => pressed = Side.None;
+
+    private Task NextAsync()
+    {
+        starboardShots++;
+        return MoveAsync(1);
+    }
+
+    private Task PreviousAsync()
+    {
+        portShots++;
+        return MoveAsync(-1);
+    }
+
+    private Task MoveAsync(int step) => Jokes.Count == 0
+        ? Task.CompletedTask
+        : IndexChanged.InvokeAsync((Index + step + Jokes.Count) % Jokes.Count);
 
     private Task OnKeyDownAsync(KeyboardEventArgs e) => e.Key switch
     {
