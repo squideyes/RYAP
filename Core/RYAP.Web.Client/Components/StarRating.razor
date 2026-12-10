@@ -1,7 +1,7 @@
 @using System.Globalization
 @* A skull (0, "walk the plank") and five stars. Two colours tell two things apart: gold
    fills the stars up to the crew's average (part-filling the last one), and a red outline
-   marks this visitor's own vote. The line under them says the same in words. *@
+   marks this visitor's own vote. *@
 <div class="rating">
     <div class="choices" role="group" aria-label="Rate this joke">
         <button type="button" class="choice skull @(Mine == 0 ? "mine" : null)" aria-pressed="@Pressed(0)"
@@ -37,24 +37,9 @@
             }
         </span>
     </div>
-    <p class="summary">
-        @if (Note is not null)
-        {
-            <span class="note" role="status">@Note</span>
-        }
-        else if (Rating.Count == 0 && Mine is null)
-        {
-            <span>No votes yet. Be the first!</span>
-        }
-        else
-        {
-            <span>Crew <b class="crew">@Number(Rating.Average, "0.0")</b> from @Votes</span>
-            @if (Mine is { } mine)
-            {
-                <span> &middot; yours <b class="yours">@(mine == 0 ? "☠" : mine.ToString(CultureInfo.InvariantCulture))</b></span>
-            }
-        }
-    </p>
+    @* No words on the sail: the colours speak. Screen readers get them spelled out. *@
+    <p class="visually-hidden">@Summary</p>
+    <p class="visually-hidden" role="status">@Note</p>
 </div>
 
 @code {
@@ -70,12 +55,16 @@
     [Parameter]
     public bool Disabled { get; set; }
 
-    /// <summary>A word after voting ("Thank ye!"), shown in place of the summary.</summary>
+    /// <summary>A word after voting ("Thank ye!"), for screen readers.</summary>
     [Parameter]
     public string? Note { get; set; }
 
     [Parameter]
     public EventCallback<int> OnRate { get; set; }
+
+    private string Summary => Rating.Count == 0
+        ? "No votes yet."
+        : $"Crew average {Number(Rating.Average, "0.0")} from {Votes}." + (Mine is { } mine ? $" Yours: {StarsText(mine)}." : "");
 
     private string Votes => Rating.Count == 1 ? "1 vote" : $"{Rating.Count} votes";
 

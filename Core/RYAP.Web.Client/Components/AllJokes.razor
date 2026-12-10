@@ -1,29 +1,52 @@
 @using System.Globalization
-@* Every joke in one list, for those who'd rather read than flip. Picking one deals it. *@
-<ol class="all-jokes">
-    @for (var i = 0; i < Jokes.Count; i++)
+@* Every joke in one list, for those who'd rather read than flip. The filter on top narrows
+   it by any words of the joke or its teller's name or home; picking one unfurls it. *@
+<div class="all-jokes">
+    <div class="filter">
+        <label class="visually-hidden" for="joke-filter">Filter the jokes</label>
+        <input id="joke-filter" type="search" placeholder="Filter by word, name or place" autocomplete="off"
+               spellcheck="false" @bind="filter" @bind:event="oninput" />
+        <span class="shown" role="status">@ShownText</span>
+    </div>
+
+    @if (Shown.Count == 0)
     {
-        var index = i;
-        var joke = Jokes[i];
-        <li>
-            <p class="q"><b>Q:</b> @joke.Question</p>
-            <p class="a"><b>A:</b> @joke.Answer</p>
-            <p class="meta">
-                <span>&mdash; @joke.AuthorName, @joke.AuthorLocation</span>
-                @if (joke.Rating.Count > 0)
-                {
-                    <span class="score" title="Average rating">@joke.Rating.Average.ToString("0.0", CultureInfo.InvariantCulture) &#9733;</span>
-                }
-                <button type="button" class="deal" @onclick="() => OnPick.InvokeAsync(index)">Deal it</button>
-            </p>
-        </li>
+        <p class="none">No jokes hold &ldquo;@filter.Trim()&rdquo;. Try fewer words?</p>
     }
-</ol>
+    else
+    {
+        <ol class="list">
+            @foreach (var (joke, index) in Shown)
+            {
+                <li @key="joke.Id">
+                    <p class="q"><b>Q:</b> @joke.Question</p>
+                    <p class="a"><b>A:</b> @joke.Answer</p>
+                    <p class="meta">
+                        <span>&mdash; @joke.AuthorName, @joke.AuthorLocation</span>
+                        @if (joke.Rating.Count > 0)
+                        {
+                            <span class="score" title="Average rating">@joke.Rating.Average.ToString("0.0", CultureInfo.InvariantCulture) &#9733;</span>
+                        }
+                        <button type="button" class="unfurl" @onclick="() => OnPick.InvokeAsync(index)">Unfurl</button>
+                    </p>
+                </li>
+            }
+        </ol>
+    }
+</div>
 
 @code {
+    private string filter = "";
+
     [Parameter, EditorRequired]
     public IReadOnlyList<Joke> Jokes { get; set; } = [];
 
     [Parameter]
     public EventCallback<int> OnPick { get; set; }
+
+    // Each joke that passes the filter, with its place in the whole deck.
+    private List<(Joke Joke, int Index)> Shown =>
+        [.. Jokes.Select((joke, index) => (joke, index)).Where(x => JokeFilter.Matches(x.joke, filter))];
+
+    private string ShownText => string.IsNullOrWhiteSpace(filter) ? "" : $"{Shown.Count} / {Jokes.Count}";
 }

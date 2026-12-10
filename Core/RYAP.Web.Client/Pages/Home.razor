@@ -23,8 +23,8 @@
         break;
 
     case Sheet.AllJokes when Jokes is not null:
-        <Modal Title="@($"All {Jokes.Count} jokes")" OnClose="Close">
-            <AllJokes Jokes="Jokes" OnPick="Deal" />
+        <Modal Title="@($"All {Jokes.Count} jokes")" Fills="true" OnClose="Close">
+            <AllJokes Jokes="Jokes" OnPick="Unfurl" />
         </Modal>
         break;
 }
@@ -117,7 +117,7 @@
 
     private void Close() => modal = Sheet.None;
 
-    private void Deal(int position)
+    private void Unfurl(int position)
     {
         index = position;
         modal = Sheet.None;

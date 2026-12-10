@@ -1,11 +1,65 @@
+/* Fills the dialog: the filter stays put on top, the list scrolls beneath it. */
 .all-jokes {
-    margin: 0;
-    padding: 0;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 2px 10px;
+    border-bottom: 2px solid var(--ink);
+}
+
+input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 12px;
+    font: inherit;
+    color: var(--ink);
+    background: #fffaf0;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy);
+}
+
+input::placeholder {
+    color: var(--ink-soft);
+    opacity: 0.8;
+}
+
+.shown {
+    flex: 0 0 auto;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.shown:empty {
+    display: none;
+}
+
+/*
+ * The scrolling list. Pulled toward the dialog's right edge, but its scrollbar stays well
+ * inside the sketchy outline.
+ */
+.list {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 calc(-1 * clamp(4px, 3vw, 16px)) 0 0;
+    padding: 0 clamp(4px, 3vw, 16px) 0 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     list-style: none;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-soft) transparent;
 }
 
 li {
     padding: 12px 0;
+    scroll-snap-align: start;
     border-bottom: 2px dashed #d9cdb3;
 }
 
@@ -13,8 +67,46 @@ li:last-child {
     border-bottom: 0;
 }
 
+/*
+ * A joke cut off by the top or bottom of the list stays hidden until it scrolls fully into
+ * view. The list settles on a whole joke at the top, so only the bottom one hides at rest.
+ * Two percent of slack lets a joke that fits to the pixel count as whole. (Browsers
+ * without scroll-driven animations just show it.)
+ */
+@supports (animation-timeline: view()) {
+    li {
+        animation: whole-only linear both;
+        animation-timeline: view();
+    }
+
+    @keyframes whole-only {
+        entry 0% {
+            opacity: 0;
+            animation-timing-function: step-end;
+        }
+
+        entry 98% {
+            opacity: 1;
+        }
+
+        exit 2% {
+            opacity: 1;
+            animation-timing-function: step-start;
+        }
+
+        exit 100% {
+            opacity: 0;
+        }
+    }
+}
+
 p {
     margin: 0;
+}
+
+.none {
+    padding: 16px 0;
+    color: var(--ink-soft);
 }
 
 .q b,
@@ -37,7 +129,7 @@ p {
     color: #9a6c00;
 }
 
-.deal {
+.unfurl {
     margin-left: auto;
     padding: 2px 10px;
     font: inherit;
@@ -48,6 +140,6 @@ p {
     cursor: pointer;
 }
 
-.deal:hover {
+.unfurl:hover {
     background: var(--gold);
 }

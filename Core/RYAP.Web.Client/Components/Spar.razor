@@ -44,16 +44,16 @@ else
 
 @code {
     // Both spars put their robands at the same points along the sail, spaced to keep clear
-    // of the mast: on the yard the sail spans 73..717 (mast 300..336), on the boom 22..666.
+    // of the mast: on the yard the sail spans 48..692 (mast 275..311), on the boom 22..666.
     private static readonly double[] Along = [0.06, 0.225, 0.5, 0.72, 0.94];
-    private static readonly int[] YardRobands = [.. Along.Select(f => (int)Math.Round(73 + 644 * f))];
+    private static readonly int[] YardRobands = [.. Along.Select(f => (int)Math.Round(48 + 644 * f))];
     private static readonly int[] BoomRobands = [.. Along.Select(f => (int)Math.Round(22 + 644 * f))];
 
     private const string YardWraps = "M-8 6 L0 38 M-1 6 L7 38 M6 6 L14 38";
     private const string LoopDown = "M3 38 C1 46 -2 50 1 56 C4 60 9 58 9 52 C9 47 6 43 5 38";
     private const string Wraps = "M-7 5 L-1 31 M0 5 L6 31 M7 5 L13 31";
     private const string LoopUp = "M3 5 C1 -3 -2 -7 1 -13 C4 -17 9 -15 9 -9 C9 -4 6 0 5 5";
-    private const string MastLashing = "M300 4 L336 40 M336 4 L300 40 M304 2 L304 42 M332 2 L332 42";
+    private const string MastLashing = "M275 4 L311 40 M311 4 L275 40 M279 2 L279 42 M307 2 L307 42";
 
     /// <summary>The lower spar (boom) instead of the upper one (yard).</summary>
     [Parameter]

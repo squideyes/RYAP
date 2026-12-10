@@ -53,7 +53,7 @@
 
 .rig ::deep .yard-spar {
     position: absolute;
-    left: -11.335%;
+    left: -7.453%;
     top: -5.314%;
     width: 114.907%;
     height: 15.459%;
@@ -85,34 +85,6 @@
     border: 2px solid var(--ink);
     border-radius: 999px;
     opacity: 0;
-}
-
-/* The sheet, from the boom's end down to the stern rail: the box's diagonal is the rope. */
-.sheet {
-    position: absolute;
-    left: -3.649%;
-    width: 1.786%;
-    top: 100%;
-    bottom: -12.8%;
-    overflow: visible;
-    pointer-events: none;
-}
-
-.sheet-ink,
-.sheet-rope {
-    fill: none;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-}
-
-.sheet-ink {
-    stroke: var(--ink);
-    stroke-width: 4.5;
-}
-
-.sheet-rope {
-    stroke: #dcab4c;
-    stroke-width: 2.2;
 }
 
 .face {
@@ -173,18 +145,40 @@
     color: var(--ink-soft);
 }
 
-/* The treasure chest: shut on the question (tap the sail), open on the answer (tap it). */
+/*
+ * The treasure chest: shut on the question (tap the sail), open on the answer (tap it).
+ * Both sit in the same box at the sail's bottom right, so flipping doesn't shift it.
+ */
 .chest {
     position: absolute;
     right: 5.5%;
     bottom: 9%;
     display: block;
-    width: 7.5cqi;
+    width: 9cqi;
+    padding: 0.7cqi;
+}
+
+/* On the answer: the rating along the foot of the sail, level with the open chest. */
+.foot {
+    position: absolute;
+    left: 7%;
+    right: 5.5%;
+    bottom: 9%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2cqi;
+}
+
+.foot .chest {
+    position: static;
+}
+
+.face.back {
+    padding-bottom: 20%;
 }
 
 button.chest {
-    width: 9cqi;
-    padding: 0.7cqi;
     background: none;
     border: 0;
     border-radius: 8px;
@@ -231,9 +225,6 @@ button.chest:hover:not(:disabled) {
     animation: boom-up 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
 }
 
-.furling .sheet {
-    animation: sheet-up 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
-}
 
 .furling .bundle {
     animation: bundle-grow 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
@@ -247,9 +238,6 @@ button.chest:hover:not(:disabled) {
     animation: boom-down 0.7s ease-out;
 }
 
-.unfurling .sheet {
-    animation: sheet-down 0.7s ease-out;
-}
 
 .unfurling .bundle {
     animation: bundle-shrink 0.7s ease-out;
@@ -301,34 +289,6 @@ button.chest:hover:not(:disabled) {
 
     to {
         top: 95.652%;
-    }
-}
-
-@keyframes sheet-up {
-    from {
-        top: 100%;
-    }
-
-    to {
-        top: 9.03%;
-    }
-}
-
-@keyframes sheet-down {
-    from {
-        top: 9.03%;
-    }
-
-    72% {
-        top: 100%;
-    }
-
-    84% {
-        top: 97.35%;
-    }
-
-    to {
-        top: 100%;
     }
 }
 
@@ -439,6 +399,7 @@ button.chest:hover:not(:disabled) {
     transform: translate(-50%, -50%);
     font-size: 3.3cqi;
     line-height: 1;
+    word-spacing: -0.2em; /* half the font's usual space either side of the slash */
     white-space: nowrap;
     color: #241810;
     pointer-events: none;
@@ -466,10 +427,5 @@ button.chest:hover:not(:disabled) {
 
     .text.long {
         font-size: 3.8cqi;
-    }
-
-    /* No room for the summary line; a note after voting still shows. */
-    .back ::deep .summary:not(:has(.note)) {
-        display: none;
     }
 }

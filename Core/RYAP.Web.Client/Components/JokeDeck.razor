@@ -24,12 +24,15 @@
                                 <span class="visually-hidden">Answer: </span>@KeepTogether(joke.Answer)
                             </p>
                             <p class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</p>
-                            <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" Note="@note" OnRate="RateAsync" />
                         </div>
-                        <button type="button" class="chest" title="Back to the question" disabled="@Busy" @onclick="FlipAsync">
-                            <TreasureChest Open="true" />
-                            <span class="visually-hidden">Back to the question</span>
-                        </button>
+                        @* Along the foot of the sail: the rating, level with the chest. *@
+                        <div class="foot">
+                            <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" Note="@note" OnRate="RateAsync" />
+                            <button type="button" class="chest" title="Back to the question" disabled="@Busy" @onclick="FlipAsync">
+                                <TreasureChest Open="true" />
+                                <span class="visually-hidden">Back to the question</span>
+                            </button>
+                        </div>
                     }
                     else
                     {
@@ -48,12 +51,6 @@
                     <span class="bundle"></span>
                     <Spar Boom="true" />
                 </div>
-
-                @* The sheet: a line from the boom's end down to the stern, stretching as it rises. *@
-                <svg class="sheet" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-                    <path class="sheet-ink" d="M0 100 L10 0" />
-                    <path class="sheet-rope" d="M0 100 L10 0" />
-                </svg>
             </div>
 
             <button type="button" class="cannon port @(pressed == Side.Port ? "pressed" : null)" aria-label="Previous joke"
