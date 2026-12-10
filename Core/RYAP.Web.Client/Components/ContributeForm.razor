@@ -1,0 +1,100 @@
+@inject IJokeService JokeService
+
+<p class="lead">Got a pirate joke? Send it in and the captain will have a look.</p>
+
+<div class="contribute">
+    <EditForm Model="contribution" OnValidSubmit="SubmitAsync" FormName="contribute">
+        <DataAnnotationsValidator />
+
+        <label for="email">Email</label>
+        <div>
+            <InputText id="email" type="email" autocomplete="email" @bind-Value="contribution.Email" />
+            <ValidationMessage For="() => contribution.Email" />
+        </div>
+
+        <label for="name">Name</label>
+        <div>
+            <InputText id="name" autocomplete="name" @bind-Value="contribution.Name" />
+            <ValidationMessage For="() => contribution.Name" />
+        </div>
+
+        <label for="location">From</label>
+        <div>
+            <InputText id="location" placeholder="New York, NY" @bind-Value="contribution.Location" />
+            <ValidationMessage For="() => contribution.Location" />
+        </div>
+
+        <label for="question">Setup</label>
+        <div>
+            <InputText id="question" placeholder="Why did the pirate…?" @bind-Value="contribution.Question" />
+            <ValidationMessage For="() => contribution.Question" />
+        </div>
+
+        <label for="answer">Answer</label>
+        <div>
+            <InputText id="answer" placeholder="Because… R–something!" @bind-Value="contribution.Answer" />
+            <ValidationMessage For="() => contribution.Answer" />
+        </div>
+
+        <div class="website" aria-hidden="true">
+            <label for="website">Website</label>
+            <InputText id="website" tabindex="-1" autocomplete="off" @bind-Value="contribution.Website" />
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="sketch-button go" disabled="@(busy || !RendererInfo.IsInteractive)">
+                Make yer captain laugh (ifn ya dare!)
+            </button>
+            @if (message is not null)
+            {
+                <p class="message @(succeeded ? "ok" : "error")" role="status">@message</p>
+            }
+        </div>
+    </EditForm>
+</div>
+
+<p class="small">Yer email stays with us; it's never shown on the site.</p>
+
+@code {
+    private Contribution contribution = new();
+    private bool busy;
+    private bool succeeded;
+    private string? message;
+
+    private async Task SubmitAsync()
+    {
+        busy = true;
+        message = null;
+
+        try
+        {
+            var result = await JokeService.ContributeAsync(contribution, CancellationToken.None);
+
+            succeeded = result == ContributionResult.Accepted;
+            message = result switch
+            {
+                ContributionResult.Accepted =>
+                    "Thank ye kindly! Yer joke be in the captain's hands, and it'll show up once she's had her laugh.",
+                ContributionResult.DuplicateQuestion =>
+                    "Arrr, we already have a joke with that setup. Got another?",
+                ContributionResult.Invalid =>
+                    "Something in there didn't pass muster. Check each field and try again.",
+                _ => "The ship hit a squall and yer joke didn't get through. Please try again later."
+            };
+
+            if (succeeded)
+            {
+                contribution = new Contribution
+                {
+                    Email = contribution.Email,
+                    Name = contribution.Name,
+                    Location = contribution.Location
+                };
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

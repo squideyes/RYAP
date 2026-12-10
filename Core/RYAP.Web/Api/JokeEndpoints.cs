@@ -7,6 +7,7 @@ namespace RYAP.Web.Api;
 internal static class JokeEndpoints
 {
     public const string ContributionPolicy = "contributions";
+    public const string RatingPolicy = "ratings";
 
     public static IEndpointRouteBuilder MapJokeEndpoints(this IEndpointRouteBuilder app)
     {
@@ -17,7 +18,38 @@ internal static class JokeEndpoints
         jokes.MapPost("/contributions", ContributeAsync)
             .RequireRateLimiting(ContributionPolicy);
 
+        jokes.MapGet("/my-ratings", GetMyRatingsAsync);
+
+        jokes.MapPut("/{jokeId:int}/rating", RateAsync)
+            .RequireRateLimiting(RatingPolicy);
+
         return app;
+    }
+
+    /// <summary>The ratings this browser has given, by joke id (empty until it rates one).</summary>
+    private static async Task<Ok<IReadOnlyDictionary<int, int>>> GetMyRatingsAsync(
+        IJokeService jokes, CancellationToken cancellationToken) =>
+        TypedResults.Ok(await jokes.GetMyRatingsAsync(cancellationToken));
+
+    /// <summary>
+    /// Rates an approved joke 0 to 5 for this browser, replacing any earlier rating, and
+    /// returns the joke's new average. The first rating sets the <c>ryap-voter</c> cookie.
+    /// </summary>
+    private static async Task<Results<Ok<JokeRating>, ValidationProblem, NotFound>> RateAsync(
+        int jokeId,
+        RatingRequest rating,
+        IValidator<RatingRequest> validator,
+        IJokeService jokes,
+        CancellationToken cancellationToken)
+    {
+        var validation = await validator.ValidateAsync(rating, cancellationToken);
+
+        if (!validation.IsValid)
+            return TypedResults.ValidationProblem(validation.ToDictionary());
+
+        return await jokes.RateAsync(jokeId, rating.Stars, cancellationToken) is { } summary
+            ? TypedResults.Ok(summary)
+            : TypedResults.NotFound();
     }
 
     /// <summary>All approved jokes, in a fresh random order on every call.</summary>

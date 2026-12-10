@@ -1,0 +1,29 @@
+@using System.Globalization
+@* Every joke in one list, for those who'd rather read than flip. Picking one deals it. *@
+<ol class="all-jokes">
+    @for (var i = 0; i < Jokes.Count; i++)
+    {
+        var index = i;
+        var joke = Jokes[i];
+        <li>
+            <p class="q"><b>Q:</b> @joke.Question</p>
+            <p class="a"><b>A:</b> @joke.Answer</p>
+            <p class="meta">
+                <span>&mdash; @joke.AuthorName, @joke.AuthorLocation</span>
+                @if (joke.Rating.Count > 0)
+                {
+                    <span class="score" title="Average rating">@joke.Rating.Average.ToString("0.0", CultureInfo.InvariantCulture) &#9733;</span>
+                }
+                <button type="button" class="deal" @onclick="() => OnPick.InvokeAsync(index)">Deal it</button>
+            </p>
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Joke> Jokes { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<int> OnPick { get; set; }
+}

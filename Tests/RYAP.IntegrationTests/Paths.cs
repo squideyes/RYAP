@@ -1,8 +1,16 @@
+using System.Globalization;
+
 namespace RYAP.IntegrationTests;
 
 internal static class Paths
 {
     public const string Jokes = "/api/v1/jokes";
     public const string Contributions = "/api/v1/jokes/contributions";
-    public const int SeededJokeCount = 75;
+    public const string MyRatings = "/api/v1/jokes/my-ratings";
+
+    /// <summary>The 75 jokes from 2016 plus the 26 added in December 2026.</summary>
+    public const int SeededJokeCount = 101;
+
+    public static string Rating(int jokeId) =>
+        string.Create(CultureInfo.InvariantCulture, $"/api/v1/jokes/{jokeId}/rating");
 }

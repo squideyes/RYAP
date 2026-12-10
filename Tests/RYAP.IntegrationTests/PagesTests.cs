@@ -23,22 +23,26 @@ public sealed class PagesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Home_PrerendersTheFirstPageOfJokes()
+    public async Task Home_PrerendersTheDeckWithNoSheetOpen()
     {
         var html = await client.GetStringAsync("/", Token);
 
         html.ShouldContain("How does a pirate go on vacation?");
-        CountOf(html, "<p class=\"joke\"").ShouldBe(8);
+        html.ShouldContain($"1 of {Paths.SeededJokeCount}");
+        html.ShouldNotContain("role=\"dialog\"");
     }
 
     [Theory]
     [InlineData("/about", "whimsy")]
     [InlineData("/contribute", "Give us a joke, ya scurvy dog!")]
-    public async Task Page_Renders(string path, string expected)
+    [InlineData("/jokes", "Where did the pirate hide his boat?")]
+    public async Task SheetAddress_PrerendersTheDeckWithThatSheetOpen(string path, string expected)
     {
         var html = await client.GetStringAsync(path, Token);
 
+        html.ShouldContain("role=\"dialog\"");
         html.ShouldContain(expected);
+        html.ShouldContain($"1 of {Paths.SeededJokeCount}");
     }
 
     [Theory]
@@ -62,7 +66,4 @@ public sealed class PagesTests : IAsyncLifetime
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await response.Content.ReadAsStringAsync(Token)).ShouldContain("walked the plank");
     }
-
-    private static int CountOf(string text, string value) =>
-        (text.Length - text.Replace(value, "", StringComparison.Ordinal).Length) / value.Length;
 }

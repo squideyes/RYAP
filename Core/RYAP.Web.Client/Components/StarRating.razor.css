@@ -1,0 +1,91 @@
+.rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.choices {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stars {
+    display: flex;
+}
+
+.choice {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 3px;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.1s ease-out;
+}
+
+.choice:disabled {
+    cursor: progress;
+}
+
+.choice:hover:not(:disabled) {
+    transform: scale(1.15) rotate(-6deg);
+}
+
+svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: url(#rough);
+}
+
+.star path {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.star.on path {
+    fill: var(--gold);
+}
+
+/* Hovering previews the rating: light every star up to the one under the pointer. */
+.stars:hover .star:not(:disabled) path {
+    fill: var(--gold);
+}
+
+.stars .star:hover ~ .star path {
+    fill: var(--paper);
+}
+
+.skull .bone {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.skull .hole {
+    fill: var(--ink);
+}
+
+.skull .teeth {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+.skull.on .bone,
+.skull:hover:not(:disabled) .bone {
+    fill: #f3c9c4;
+}
+
+.summary {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}

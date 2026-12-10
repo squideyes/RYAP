@@ -1,0 +1,42 @@
+<div class="deck" @onkeydown="OnKeyDownAsync">
+    @if (Jokes.Count == 0)
+    {
+        <p class="empty">The deck be empty. Send in a joke!</p>
+    }
+    else
+    {
+        var joke = Current;
+
+        <div class="pile">
+            <div @key="joke.Id" class="card @(flipped ? "flipped" : null) @deal"
+                 @ontouchstart="OnTouchStart" @ontouchend="OnTouchEndAsync">
+                <button type="button" class="face front" inert="@flipped" @ref="front"
+                        disabled="@(!RendererInfo.IsInteractive)" @onclick="Flip">
+                    <span class="label">Q:</span>
+                    <span class="text">@joke.Question</span>
+                    <span class="hint">@(RendererInfo.IsInteractive ? "Tap to flip ↻" : "Loading the deck…")</span>
+                </button>
+
+                <div class="face back" inert="@(!flipped)" tabindex="-1" @ref="back">
+                    <span class="label">A:</span>
+                    <p class="text">@joke.Answer</p>
+                    <p class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</p>
+                    <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" OnRate="RateAsync" />
+                    @if (note is not null)
+                    {
+                        <p class="note" role="status">@note</p>
+                    }
+                    <button type="button" class="flip-back" @onclick="Flip">↺ Flip back</button>
+                </div>
+            </div>
+        </div>
+
+        <nav class="controls" aria-label="Deck">
+            <button type="button" class="sketch-button" aria-label="Previous joke"
+                    disabled="@(!RendererInfo.IsInteractive)" @onclick="PreviousAsync">◀</button>
+            <span class="count" aria-live="polite">@(Index + 1) of @Jokes.Count</span>
+            <button type="button" class="sketch-button" aria-label="Next joke"
+                    disabled="@(!RendererInfo.IsInteractive)" @onclick="NextAsync">▶</button>
+        </nav>
+    }
+</div>

@@ -1,34 +1,15 @@
-.navbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 10;
-    background-color: #222;
-    border-bottom: 1px solid #080808;
+.filters {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
 }
 
-.navbar .container {
-    display: flex;
-    gap: 4px;
-}
-
-.navbar ::deep a {
-    display: block;
-    padding: 15px;
-    color: #9d9d9d;
-    text-decoration: none;
-    line-height: 20px;
-}
-
-.navbar ::deep a:hover,
-.navbar ::deep a:focus-visible {
-    color: #fff;
-}
-
-.navbar ::deep a.active {
-    color: #fff;
-    background-color: #080808;
+.site-footer {
+    padding: 8px 0 20px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
 }
 
 #blazor-error-ui {

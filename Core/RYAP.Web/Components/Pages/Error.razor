@@ -3,13 +3,15 @@
 
 <PageTitle>Error - R-You A Pirate</PageTitle>
 
-<h1>Shiver me timbers!</h1>
-<p>Something went wrong while handling your request.</p>
+<div class="paper-page">
+    <h1>Shiver me timbers!</h1>
+    <p>Something went wrong while handling your request. Try the <a href="">jokes</a> again.</p>
 
-@if (ShowRequestId)
-{
-    <p><strong>Request ID:</strong> <code>@RequestId</code></p>
-}
+    @if (ShowRequestId)
+    {
+        <p><strong>Request ID:</strong> <code>@RequestId</code></p>
+    }
+</div>
 
 @code {
     [CascadingParameter]

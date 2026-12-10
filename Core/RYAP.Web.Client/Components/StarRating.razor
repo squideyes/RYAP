@@ -1,0 +1,57 @@
+@using System.Globalization
+@* A skull (0, "walk the plank") and five stars, drawn like the rest of the site. *@
+<div class="rating">
+    <div class="choices" role="group" aria-label="Rate this joke">
+        <button type="button" class="choice skull @(Mine == 0 ? "on" : null)" aria-pressed="@Pressed(0)"
+                title="Walk the plank! (0 stars)" disabled="@Disabled" @onclick="() => OnRate.InvokeAsync(0)">
+            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                <path class="bone" d="M16 3C9 3 4.5 7.8 4.5 14c0 3.6 1.6 6.3 4 7.9V26c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2v-4.1c2.4-1.6 4-4.3 4-7.9C27.5 7.8 23 3 16 3z" />
+                <circle class="hole" cx="11" cy="14.5" r="3" />
+                <circle class="hole" cx="21" cy="14.5" r="3" />
+                <path class="hole" d="M16 18.5l-1.7 3.2h3.4z" />
+                <path class="teeth" d="M12.5 28v-3.2M16 28v-3.2M19.5 28v-3.2" />
+            </svg>
+            <span class="visually-hidden">0 stars: walk the plank</span>
+        </button>
+        <span class="stars">
+            @for (var n = 1; n <= RatingRules.MaxStars; n++)
+            {
+                var stars = n;
+                <button type="button" class="choice star @(Mine >= stars ? "on" : null)" aria-pressed="@Pressed(stars)"
+                        title="@StarsText(stars)" disabled="@Disabled" @onclick="() => OnRate.InvokeAsync(stars)">
+                    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                        <path d="M16 3l3.5 9.2 9.8.5-7.6 6.2 2.5 9.4L16 23l-8.2 5.3 2.5-9.4-7.6-6.2 9.8-.5z" />
+                    </svg>
+                    <span class="visually-hidden">@StarsText(stars)</span>
+                </button>
+            }
+        </span>
+    </div>
+    <p class="summary">@Summary</p>
+</div>
+
+@code {
+    /// <summary>What this visitor gave the joke, if anything.</summary>
+    [Parameter]
+    public int? Mine { get; set; }
+
+    [Parameter, EditorRequired]
+    public JokeRating Rating { get; set; } = JokeRating.None;
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnRate { get; set; }
+
+    private string Summary => Rating.Count switch
+    {
+        0 => "No votes yet. Be the first!",
+        1 => string.Create(CultureInfo.InvariantCulture, $"{Rating.Average:0.0} from 1 vote"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"{Rating.Average:0.0} from {Rating.Count} votes")
+    };
+
+    private string Pressed(int stars) => Mine == stars ? "true" : "false";
+
+    private static string StarsText(int stars) => stars == 1 ? "1 star" : $"{stars} stars";
+}

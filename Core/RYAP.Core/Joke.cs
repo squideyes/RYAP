@@ -6,4 +6,5 @@ public sealed record Joke(
     string Answer,
     string AuthorName,
     string AuthorLocation,
-    DateOnly AddedOn);
+    DateOnly AddedOn,
+    JokeRating Rating);

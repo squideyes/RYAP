@@ -13,7 +13,10 @@ internal static class Contributions
     /// <summary>A seeded joke's setup, in different case, to hit the unique index.</summary>
     public const string SeededQuestionDifferentCase = "WHERE DID THE PIRATE HIDE HIS BOAT?";
 
-    public const int SeededJokeCount = 75;
+    /// <summary>The 75 jokes from 2016 plus the 26 added in December 2026.</summary>
+    public const int SeededJokeCount = 101;
+
+    public const int AnonymousJokeCount = 26;
 
     public static Contribution Valid(string question = Question, string email = Email) => new()
     {

@@ -1,7 +1,11 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using FluentValidation;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Rewrite;
 using RYAP.Core;
 using RYAP.Data;
@@ -9,6 +13,7 @@ using RYAP.Web;
 using RYAP.Web.Admin;
 using RYAP.Web.Api;
 using RYAP.Web.Components;
+using RYAP.Web.Notifications;
 using Serilog;
 
 var isModeration = ModerationCommand.Matches(args);
@@ -44,23 +49,36 @@ builder.Services.AddRyapData(services => DatabasePath.Resolve(
     services.GetRequiredService<IConfiguration>().GetConnectionString("ryap"),
     services.GetRequiredService<IWebHostEnvironment>().ContentRootPath));
 
+// Keys for antiforgery and the moderation links live beside the database, so they
+// survive restarts and redeploys (the container keeps /data on a volume).
+builder.Services.AddDataProtection().SetApplicationName("RYAP");
+builder.Services.AddOptions<KeyManagementOptions>()
+    .Configure<SqliteConnectionFactory, ILoggerFactory>((options, database, loggers) =>
+        options.XmlRepository = new FileSystemXmlRepository(
+            new DirectoryInfo(Path.Combine(Path.GetDirectoryName(database.DataSource)!, "keys")),
+            loggers));
+
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IValidator<Contribution>, ContributionValidator>();
+builder.Services.AddSingleton<IValidator<RatingRequest>, RatingRequestValidator>();
 builder.Services.AddScoped<IJokeService, ServerJokeService>();
+
+builder.Services.AddOptions<NotificationOptions>()
+    .Bind(builder.Configuration.GetSection(NotificationOptions.Section));
+builder.Services.AddSingleton<NewJokeQueue>();
+builder.Services.AddSingleton<ModerationLinks>();
+builder.Services.AddHostedService<NewJokeNotifier>();
+builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
+{
+    client.BaseAddress = ResendEmailSender.BaseAddress;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("RYAP/1.0");
+});
 
 builder.Services.AddRateLimiter(options =>
 {
-    var limits = builder.Configuration.GetSection("Contributions");
-
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy(JokeEndpoints.ContributionPolicy, context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = limits.GetValue("PermitLimit", 5),
-                Window = TimeSpan.FromMinutes(limits.GetValue("WindowMinutes", 10)),
-                QueueLimit = 0
-            }));
+    AddPerIpPolicy(options, JokeEndpoints.ContributionPolicy, builder.Configuration.GetSection("Contributions"), 5, 10);
+    AddPerIpPolicy(options, JokeEndpoints.RatingPolicy, builder.Configuration.GetSection("Ratings"), 60, 1);
 });
 
 var app = builder.Build();
@@ -116,5 +134,18 @@ app.MapDefaultEndpoints();
 await app.RunAsync();
 
 return 0;
+
+static void AddPerIpPolicy(
+    RateLimiterOptions options, string name, IConfigurationSection limits,
+    int defaultPermits, int defaultWindowMinutes) =>
+    options.AddPolicy(name, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limits.GetValue("PermitLimit", defaultPermits),
+                Window = TimeSpan.FromMinutes(limits.GetValue("WindowMinutes", defaultWindowMinutes)),
+                QueueLimit = 0
+            }));
 
 public partial class Program;

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>ryap-web-6f1d2c8e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +19,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="RYAP.UnitTests" />
+    <InternalsVisibleTo Include="RYAP.IntegrationTests" />
   </ItemGroup>
 
 </Project>

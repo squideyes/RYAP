@@ -1,0 +1,53 @@
+.all-jokes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+li {
+    padding: 12px 0;
+    border-bottom: 2px dashed #d9cdb3;
+}
+
+li:last-child {
+    border-bottom: 0;
+}
+
+p {
+    margin: 0;
+}
+
+.q b,
+.a b {
+    color: var(--red);
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 4px;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+.score {
+    font-weight: 700;
+    color: #9a6c00;
+}
+
+.deal {
+    margin-left: auto;
+    padding: 2px 10px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy);
+    cursor: pointer;
+}
+
+.deal:hover {
+    background: var(--gold);
+}

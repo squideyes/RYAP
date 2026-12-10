@@ -10,4 +10,13 @@ public interface IJokeService
 
     Task<ContributionResult> ContributeAsync(
         Contribution contribution, CancellationToken cancellationToken);
+
+    /// <summary>The current visitor's ratings, by joke id.</summary>
+    Task<IReadOnlyDictionary<int, int>> GetMyRatingsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Rates a joke for the current visitor. Returns the joke's new rating, or null when it
+    /// couldn't be saved.
+    /// </summary>
+    Task<JokeRating?> RateAsync(int jokeId, int stars, CancellationToken cancellationToken);
 }

@@ -1,14 +1,20 @@
 using FluentValidation;
 using RYAP.Core;
+using RYAP.Web.Notifications;
+using RYAP.Web.Ratings;
 
 namespace RYAP.Web;
 
 internal sealed partial class ServerJokeService(
     IJokeRepository repository,
     IValidator<Contribution> validator,
+    IHttpContextAccessor httpContextAccessor,
+    NewJokeQueue newJokes,
     TimeProvider clock,
     ILogger<ServerJokeService> logger) : IJokeService
 {
+    private static readonly IReadOnlyDictionary<int, int> NoRatings = new Dictionary<int, int>();
+
     public async Task<IReadOnlyList<Joke>> GetShuffledJokesAsync(CancellationToken cancellationToken)
     {
         Joke[] jokes = [.. await repository.GetApprovedAsync(cancellationToken)];
@@ -24,13 +30,23 @@ internal sealed partial class ServerJokeService(
         if (!(await validator.ValidateAsync(contribution, cancellationToken)).IsValid)
             return ContributionResult.Invalid;
 
-        var outcome = await repository.SubmitAsync(
-            contribution, clock.GetUtcNow().UtcDateTime, cancellationToken);
+        var nowUtc = clock.GetUtcNow().UtcDateTime;
+        var receipt = await repository.SubmitAsync(contribution, nowUtc, cancellationToken);
 
-        switch (outcome)
+        switch (receipt.Outcome)
         {
             case SubmissionOutcome.Saved:
-                LogSaved(logger);
+                LogSaved(logger, receipt.JokeId);
+
+                newJokes.TryEnqueue(new PendingJoke(
+                    receipt.JokeId ?? 0,
+                    contribution.Question.Trim(),
+                    contribution.Answer.Trim(),
+                    contribution.Name.Trim(),
+                    contribution.Location.Trim(),
+                    contribution.Email.Trim(),
+                    nowUtc));
+
                 return ContributionResult.Accepted;
 
             case SubmissionOutcome.DuplicateQuestion:
@@ -43,8 +59,24 @@ internal sealed partial class ServerJokeService(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Joke contribution saved; awaiting approval")]
-    private static partial void LogSaved(ILogger logger);
+    public async Task<IReadOnlyDictionary<int, int>> GetMyRatingsAsync(CancellationToken cancellationToken) =>
+        VoterCookie.Read(httpContextAccessor.HttpContext) is { } voterId
+            ? await repository.GetRatingsByVoterAsync(voterId, cancellationToken)
+            : NoRatings;
+
+    public async Task<JokeRating?> RateAsync(int jokeId, int stars, CancellationToken cancellationToken)
+    {
+        if (!RatingRules.IsValid(stars) || httpContextAccessor.HttpContext is not { } context)
+            return null;
+
+        var voterId = VoterCookie.ReadOrIssue(context);
+
+        return await repository.RateAsync(
+            jokeId, voterId, stars, clock.GetUtcNow().UtcDateTime, cancellationToken);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Joke {JokeId} contributed; awaiting approval")]
+    private static partial void LogSaved(ILogger logger, int? jokeId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Joke contribution from a blocked author ignored")]
     private static partial void LogBlocked(ILogger logger);

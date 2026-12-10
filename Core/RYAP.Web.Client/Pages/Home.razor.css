@@ -1,43 +1,137 @@
-.lead-in:focus {
-    outline: none;
+/*
+ * The captain stands on top of a wooden board, his speech bubble beside him; the deck
+ * sits on the board. Both pictures scale together, so the bubble's tail (drawn in the
+ * captain's picture) always meets the bubble.
+ */
+.masthead {
+    display: grid;
+    grid-template-columns: minmax(0, 244fr) minmax(0, 406fr);
+    max-width: 650px;
 }
 
-.byline {
-    display: inline-block;
-    padding-left: 2em;
+.captain {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: auto;
+    /* His feet rest on the board's top edge. */
+    margin-bottom: -4.5%;
+    /* White paper turns see-through, so he stands on the wood, not in a white box. */
+    mix-blend-mode: multiply;
 }
 
-.pager {
+.hail {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.title {
+    margin: 0;
+    line-height: 0;
+}
+
+.title img {
+    display: block;
+    width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
+}
+
+.tagline {
+    margin: 0 0 0 12px;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+}
+
+.actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px;
-    margin: 20px 0;
+    gap: 12px;
+    margin-left: 12px;
 }
 
-.pager button {
-    min-width: 2.25em;
-    padding: 6px 10px;
-    font: inherit;
-    color: #337ab7;
-    background: #fff;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    cursor: pointer;
+/* The board: planks, a top edge to stand on, four nails, and a hand-drawn outline. */
+.board {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
+    padding: 40px clamp(14px, 5vw, 44px) 18px;
 }
 
-.pager button:hover:not(:disabled) {
-    background: #eee;
+.board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 20px 34px, #2e2015 0 3px, transparent 4px),
+        radial-gradient(circle at calc(100% - 20px) 34px, #2e2015 0 3px, transparent 4px),
+        radial-gradient(circle at 20px calc(100% - 20px), #2e2015 0 3px, transparent 4px),
+        radial-gradient(circle at calc(100% - 20px) calc(100% - 20px), #2e2015 0 3px, transparent 4px),
+        linear-gradient(var(--wood-light) 0 14px, var(--wood-dark) 14px 17px, transparent 17px),
+        repeating-linear-gradient(180deg, transparent 0 72px, rgba(60, 34, 14, 0.55) 72px 75px),
+        repeating-linear-gradient(91deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 9px, rgba(0, 0, 0, 0.05) 9px 11px, transparent 11px 23px),
+        var(--wood);
+    border: 3px solid var(--ink);
+    border-radius: 10px 6px 12px 5px / 6px 12px 5px 10px;
+    box-shadow: 0 8px 0 -2px rgba(29, 29, 27, 0.25);
+    filter: url(#rough);
 }
 
-.pager button.current {
-    color: #fff;
-    background: #337ab7;
-    border-color: #337ab7;
-    cursor: default;
+.loading {
+    margin: 60px 0;
+    text-align: center;
+    color: var(--chalk);
 }
 
-.pager button:disabled {
-    color: #777;
-    cursor: not-allowed;
+.see-all {
+    margin: 10px 0 0;
+    text-align: center;
+}
+
+.see-all ::deep .link-button {
+    color: var(--chalk);
+    text-shadow: 1px 1px 0 var(--wood-dark);
+}
+
+.story {
+    max-width: 620px;
+    margin: 28px auto 12px;
+    padding: 0 8px;
+}
+
+.signature {
+    text-align: right;
+    font-weight: 700;
+}
+
+/* Phones: a smaller captain, the buttons under the bubble, no tagline. */
+@media (max-width: 560px) {
+    .tagline {
+        display: none;
+    }
+
+    .hail {
+        gap: 8px;
+    }
+
+    .actions {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        margin-left: 6px;
+    }
+
+    .actions ::deep .sketch-button {
+        min-height: 40px;
+        padding: 0.2em 0.8em;
+        font-size: 0.95rem;
+    }
+
+    .board {
+        padding-top: 34px;
+    }
 }

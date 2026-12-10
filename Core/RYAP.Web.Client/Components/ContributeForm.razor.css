@@ -1,29 +1,33 @@
-h2 {
-    margin-top: 0;
-    font-size: 18px;
+.lead {
+    margin-bottom: 16px;
 }
 
 .contribute ::deep form {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 10px 12px;
+    gap: 10px 14px;
     align-items: start;
 }
 
 .contribute ::deep form > label {
-    padding-top: 7px;
-    font-weight: bold;
+    padding-top: 8px;
+    font-weight: 700;
     text-align: right;
 }
 
 .contribute ::deep form input {
-    box-sizing: border-box;
     width: 100%;
-    max-width: 280px;
+    min-height: 44px;
     padding: 6px 12px;
     font: inherit;
-    border: 1px solid #ccc;
-    border-radius: 4px;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy-alt);
+}
+
+.contribute ::deep form input::placeholder {
+    color: #a09380;
 }
 
 .website {
@@ -36,47 +40,41 @@ h2 {
 
 .actions {
     grid-column: 1 / -1;
+    padding-top: 8px;
     text-align: center;
-}
-
-.actions button {
-    padding: 6px 12px;
-    font: inherit;
-    color: #333;
-    background: #fff;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.actions button:hover:not(:disabled) {
-    background: #e6e6e6;
 }
 
 .actions button:disabled {
     cursor: progress;
-    opacity: 0.65;
+}
+
+.message {
+    margin: 14px 0 0;
 }
 
 .message.ok {
-    color: #3c763d;
+    color: #2f6b35;
 }
 
 .message.error {
-    color: #a94442;
+    color: var(--red);
 }
 
-@media (max-width: 649px) {
+.small {
+    margin: 16px 0 0;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+@media (max-width: 560px) {
     .contribute ::deep form {
         grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
     }
 
     .contribute ::deep form > label {
+        padding-top: 8px;
         text-align: left;
-        padding-top: 0;
-    }
-
-    .contribute ::deep form input {
-        max-width: none;
     }
 }

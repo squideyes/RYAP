@@ -1,0 +1,38 @@
+@* A sheet of paper over the page. Escape, the close button or a click outside closes it. *@
+<div class="modal-backdrop" @onclick="CloseAsync">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="@headingId"
+         @onclick:stopPropagation="true" @onkeydown="OnKeyDownAsync">
+        <header>
+            <h2 id="@headingId" tabindex="-1" @ref="heading">@Title</h2>
+            <button type="button" class="close sketch-button" aria-label="Close" @onclick="CloseAsync">&times;</button>
+        </header>
+        <div class="body">
+            @ChildContent
+        </div>
+    </div>
+</div>
+
+@code {
+    private const string headingId = "modal-title";
+    private ElementReference heading;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && RendererInfo.IsInteractive)
+            await heading.FocusAsync();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private Task OnKeyDownAsync(KeyboardEventArgs e) =>
+        e.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+}
