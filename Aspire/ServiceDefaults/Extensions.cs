@@ -108,19 +108,17 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Adding health checks endpoints to applications in non-development environments has security implications.
-        // See https://aka.ms/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-        if (app.Environment.IsDevelopment())
+        // /alive answers everywhere, production included, for the proxy's health check and the
+        // uptime monitor. It runs only the "live" checks and says just "Healthy" or "Unhealthy",
+        // so it gives nothing away (see https://aka.ms/aspire/healthchecks).
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
         {
-            // All health checks must pass for app to be considered ready to accept traffic after starting
-            app.MapHealthChecks(HealthEndpointPath);
+            Predicate = r => r.Tags.Contains("live")
+        });
 
-            // Only health checks tagged with the "live" tag must pass for app to be considered alive
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("live")
-            });
-        }
+        // /health runs every check, so it stays in development.
+        if (app.Environment.IsDevelopment())
+            app.MapHealthChecks(HealthEndpointPath);
 
         return app;
     }

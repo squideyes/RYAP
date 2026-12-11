@@ -25,6 +25,7 @@ using RYAP.Web.Ratings;
 using RYAP.Web.Seen;
 using RYAP.Web.Tellers;
 using Serilog;
+using Serilog.Events;
 
 if (CrewCommand.Matches(args))
     return await CrewCommand.RunAsync(args, Console.In, Console.Out);
@@ -187,7 +188,13 @@ app.Use((context, next) =>
     return next(context);
 });
 app.UseHttpsRedirection();
-app.UseSerilogRequestLogging();
+
+// The proxy and the uptime monitor call /alive every few seconds: keep those out of the log.
+app.UseSerilogRequestLogging(options => options.GetLevel = (context, _, error) =>
+    error is null && context.Request.Path.StartsWithSegments("/alive", StringComparison.OrdinalIgnoreCase)
+        && context.Response.StatusCode < 500
+        ? LogEventLevel.Verbose
+        : context.Response.StatusCode >= 500 || error is not null ? LogEventLevel.Error : LogEventLevel.Information);
 app.UseRateLimiter();
 
 // Page views hand out the voter cookie; the rating API only reads it.
