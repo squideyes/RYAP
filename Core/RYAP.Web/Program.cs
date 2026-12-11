@@ -11,11 +11,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Rewrite;
 using RYAP.Core;
+using RYAP.Core.Backups;
 using RYAP.Core.Email;
 using RYAP.Data;
+using RYAP.Data.Backups;
 using RYAP.Web;
 using RYAP.Web.Admin;
 using RYAP.Web.Api;
+using RYAP.Web.Backups;
 using RYAP.Web.Components;
 using RYAP.Web.Contact;
 using RYAP.Web.Crew;
@@ -31,8 +34,9 @@ if (CrewCommand.Matches(args))
     return await CrewCommand.RunAsync(args, Console.In, Console.Out);
 
 var isModeration = ModerationCommand.Matches(args);
+var isBackup = BackupCommand.Matches(args);
 
-var builder = WebApplication.CreateBuilder(isModeration ? [] : args);
+var builder = WebApplication.CreateBuilder(isModeration || isBackup ? [] : args);
 
 // Serilog owns the console; this leaves only the OpenTelemetry logger that ServiceDefaults adds.
 builder.Logging.ClearProviders();
@@ -146,6 +150,19 @@ builder.Services.AddRateLimiter(options =>
     AddPerIpPolicy(options, ContactEndpoints.MessagePolicy, builder.Configuration.GetSection("Messages"), 3, 60);
 });
 
+// Backups: a zip of the database and the crew's email wording to a Spaces bucket every night.
+builder.Services.AddOptions<BackupOptions>().Bind(builder.Configuration.GetSection(BackupOptions.Section));
+
+if (builder.Configuration.GetSection(BackupOptions.Section).Get<BackupOptions>() is { IsConfigured: true } backups)
+{
+    builder.Services.AddSingleton<IBackupStore>(_ => new SpacesBackupStore(
+        SpacesBackupStore.CreateClient(backups.ServiceUrl!, backups.AccessKey!, backups.SecretKey!),
+        backups.Bucket!, backups.Prefix));
+    builder.Services.AddSingleton<DatabaseBackup>();
+}
+
+builder.Services.AddHostedService<BackupService>();
+
 var app = builder.Build();
 
 await app.Services.GetRequiredService<DatabaseMigrator>().MigrateAsync(CancellationToken.None);
@@ -159,6 +176,9 @@ if (isModeration)
         Console.Out,
         CancellationToken.None);
 }
+
+if (isBackup)
+    return await BackupCommand.RunAsync(app.Services.GetService<DatabaseBackup>(), Console.Out, CancellationToken.None);
 
 // First, so everything after it (rate limits, sign-in throttle, rating networks) sees the visitor.
 app.UseForwardedHeaders();
