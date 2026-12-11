@@ -15,16 +15,16 @@ public sealed class ContactMessage
     public const int MessageMax = 2000;
 
     [Required(ErrorMessage = "Who be ye?")]
-    [StringLength(NameMax, MinimumLength = NameMin, ErrorMessage = "Your name should be 2 to 50 characters.")]
+    [StringLength(NameMax, MinimumLength = NameMin, ErrorMessage = "Yer name should run 2 to 50 characters.")]
     public string Name { get; set; } = "";
 
-    [Required(ErrorMessage = "We need an address to write back to.")]
+    [Required(ErrorMessage = "We'll be needin' an address to write back to.")]
     [EmailAddress(ErrorMessage = "That email address looks shipwrecked.")]
     [StringLength(EmailMax)]
     public string Email { get; set; } = "";
 
-    [Required(ErrorMessage = "Say something, matey.")]
-    [StringLength(MessageMax, MinimumLength = MessageMin, ErrorMessage = "Your message should be 10 to 2,000 characters.")]
+    [Required(ErrorMessage = "Say somethin', matey.")]
+    [StringLength(MessageMax, MinimumLength = MessageMin, ErrorMessage = "Yer message should run 10 to 2,000 characters.")]
     public string Message { get; set; } = "";
 
     /// <summary>Honeypot: hidden from people, so anything typed here came from a bot.</summary>

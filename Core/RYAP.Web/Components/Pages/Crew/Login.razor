@@ -17,7 +17,7 @@
         <DataAnnotationsValidator />
 
         <div class="field">
-            <label for="user-name">Name</label>
+            <label for="user-name">Crew name</label>
             <InputText id="user-name" @bind-Value="Form!.UserName" autocomplete="username" autocapitalize="none" spellcheck="false" />
             <ValidationMessage For="() => Form!.UserName" />
         </div>
@@ -63,14 +63,14 @@
 
         if (Throttle.IsLockedOut(address))
         {
-            problem = $"Too many wrong guesses. Try again in {LoginThrottle.LockoutTime.TotalMinutes} minutes.";
+            problem = $"Too many wrong guesses, ye scallywag. Try again in {LoginThrottle.LockoutTime.TotalMinutes} minutes.";
             return;
         }
 
         if (Roster.Verify(Form!.UserName, Form.Password) is not { } member)
         {
             Throttle.Failed(address);
-            problem = "That name and password don't match anyone in the crew.";
+            problem = "That name and password don't match any hand in the crew.";
             return;
         }
 

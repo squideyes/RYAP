@@ -63,8 +63,8 @@
     public EventCallback<int> OnRate { get; set; }
 
     private string Summary => Rating.Count == 0
-        ? "No votes yet."
-        : $"Crew average {Number(Rating.Average, "0.0")} from {Votes}." + (Mine is { } mine ? $" Yours: {StarsText(mine)}." : "");
+        ? "No mateys have rated it yet."
+        : $"Mateys rate it {Number(Rating.Average, "0.0")} from {Votes}." + (Mine is { } mine ? $" Yers: {StarsText(mine)}." : "");
 
     private string Votes => Rating.Count == 1 ? "1 vote" : $"{Rating.Count} votes";
 

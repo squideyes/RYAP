@@ -7,6 +7,8 @@
 @page "/privacy"
 @page "/cookies"
 @page "/terms"
+@page "/help"
+@page "/crew-help"
 @rendermode InteractiveWebAssembly
 @inject IJokeService JokeService
 @inject NavigationManager Navigation
@@ -61,6 +63,18 @@
     case Sheet.Terms:
         <Modal Title="The ship's articles" OnClose="Close">
             <TermsSheet />
+        </Modal>
+        break;
+
+    case Sheet.Help:
+        <Modal Title="How to sail this ship" OnClose="Close">
+            <HelpSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.CrewHelp:
+        <Modal Title="The crew's handbook" OnClose="Close">
+            <CrewHelpSheet />
         </Modal>
         break;
 }
@@ -128,6 +142,8 @@
         Sheet.Privacy => "Privacy - R-You A Pirate",
         Sheet.Cookies => "Cookies - R-You A Pirate",
         Sheet.Terms => "Terms - R-You A Pirate",
+        Sheet.Help => "Help - R-You A Pirate",
+        Sheet.CrewHelp => "Crew help - R-You A Pirate",
         _ => "R-You A Pirate"
     };
 
@@ -163,6 +179,8 @@
             "privacy" => Sheet.Privacy,
             "cookies" => Sheet.Cookies,
             "terms" => Sheet.Terms,
+            "help" => Sheet.Help,
+            "crew-help" => Sheet.CrewHelp,
             _ => Sheet.None
         };
 

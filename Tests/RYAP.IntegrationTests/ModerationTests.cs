@@ -103,7 +103,7 @@ public sealed class ModerationTests : IAsyncLifetime
     public async Task ApproveLink_PutsTheJokeOnTheSiteAndTellsTheTeller()
     {
         await ContributeAndConfirmAsync();
-        var approve = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Approve:");
+        var approve = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Set it sailin':");
 
         var confirm = await client.GetStringAsync(approve, Token);
         confirm.ShouldContain("Approve this joke?");
@@ -121,7 +121,7 @@ public sealed class ModerationTests : IAsyncLifetime
     public async Task RejectLink_KeepsTheJokeOffTheSite()
     {
         await ContributeAndConfirmAsync();
-        var reject = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Reject:");
+        var reject = LinkAfter((await outbox.NextToAsync(Crew, Token)).Text, "Keelhaul it:");
 
         var done = await ConfirmAsync(reject, await client.GetStringAsync(reject, Token));
 

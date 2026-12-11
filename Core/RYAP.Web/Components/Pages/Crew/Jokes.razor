@@ -1,5 +1,6 @@
 @page "/crew"
 @attribute [Authorize]
+@using System.Globalization
 @inject IJokeRepository Repository
 
 <PageTitle>The crew's jokes - R-You A Pirate</PageTitle>
@@ -16,10 +17,43 @@
     <nav class="crew-tabs" aria-label="Which jokes">
         @foreach (var (status, label) in Tabs)
         {
-            <a href="crew?show=@Slug(status)" class="@(status == showing ? "current" : null)"
+            <a href="@Link(status)" class="@(status == showing ? "current" : null)"
                aria-current="@(status == showing ? "page" : null)">@label (@Count(status))</a>
         }
     </nav>
+
+    @* The visitors' list filter, as a plain form: words, rating and year, kept as the tabs change. *@
+    <form method="get" action="crew" class="crew-filter" data-autosubmit>
+        <input type="hidden" name="show" value="@Slug(showing)" />
+        <label class="visually-hidden" for="crew-words">Filter the jokes by words</label>
+        <input id="crew-words" type="search" name="words" value="@Words" placeholder="Filter by word, name or place"
+               autocomplete="off" spellcheck="false" />
+        <div class="choices">
+            <label class="visually-hidden" for="crew-rating">Rating</label>
+            <select id="crew-rating" name="rating">
+                <option value="" selected="@(filter.MinStars is null && !filter.Unrated)">Any rating</option>
+                @for (var stars = RatingRules.MaxStars; stars >= 1; stars--)
+                {
+                    <option value="@stars" selected="@(filter.MinStars == stars)">@(new string('★', stars))@(stars < RatingRules.MaxStars ? " and up" : "")</option>
+                }
+                <option value="@UnratedValue" selected="@filter.Unrated">Not rated yet</option>
+            </select>
+            <label class="visually-hidden" for="crew-year">Year added</label>
+            <select id="crew-year" name="year">
+                <option value="" selected="@(filter.Year is null)">Any year</option>
+                @foreach (var y in Years)
+                {
+                    <option value="@y" selected="@(filter.Year == y)">Added in @y</option>
+                }
+            </select>
+            <button type="submit" class="sketch-button">Spy 'em</button>
+            @if (!filter.IsEmpty)
+            {
+                <a href="crew?show=@Slug(showing)">Scrub the filter</a>
+                <span class="shown" role="status">@shown.Count / @all.Count(j => j.Status == showing)</span>
+            }
+        </div>
+    </form>
 
     @if (shown.Count == 0)
     {
@@ -34,7 +68,13 @@
                     <a href="crew/jokes/@joke.Id" class="crew-joke">
                         <span class="q"><b>Q:</b> @joke.Question</span>
                         <span class="a"><b>A:</b> @joke.Answer</span>
-                        <span class="byline">@joke.AuthorName, @joke.AuthorLocation &middot; @joke.AddedOn.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)</span>
+                        <span class="byline">
+                            @joke.AuthorName, @joke.AuthorLocation &middot; @joke.AddedOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+                            @if (joke.Rating.Count > 0)
+                            {
+                                <span class="score" title="Average of @joke.Rating.Count ratings">&middot; @joke.Rating.Average.ToString("0.0", CultureInfo.InvariantCulture) &#9733;</span>
+                            }
+                        </span>
                     </a>
                 </li>
             }
@@ -43,9 +83,11 @@
 </div>
 
 @code {
+    private const string UnratedValue = "unrated";
+
     private static readonly (JokeStatus Status, string Label)[] Tabs =
     [
-        (JokeStatus.Submitted, "Waiting"),
+        (JokeStatus.Submitted, "Waitin'"),
         (JokeStatus.Approved, "On the site"),
         (JokeStatus.Rejected, "Keelhauled")
     ];
@@ -53,28 +95,67 @@
     private IReadOnlyList<ModeratedJoke> all = [];
     private List<ModeratedJoke> shown = [];
     private JokeStatus showing;
+    private JokeFilter filter = new();
 
     [SupplyParameterFromQuery(Name = "show")]
     private string? Show { get; set; }
 
+    [SupplyParameterFromQuery(Name = "words")]
+    private string? Words { get; set; }
+
+    [SupplyParameterFromQuery(Name = "rating")]
+    private string? Rating { get; set; }
+
+    [SupplyParameterFromQuery(Name = "year")]
+    private string? Year { get; set; }
+
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
-    private string Empty => showing switch
-    {
-        JokeStatus.Submitted => "Nothing waiting. Calm seas.",
-        JokeStatus.Approved => "No jokes on the site yet.",
-        _ => "Nobody's been keelhauled. Yet."
-    };
+    private string Empty => !filter.IsEmpty
+        ? "No jokes in this pile match all that. Try a looser filter?"
+        : showing switch
+        {
+            JokeStatus.Submitted => "Nothin' waitin'. Calm seas.",
+            JokeStatus.Approved => "No jokes on the site yet.",
+            _ => "Nobody's been keelhauled. Yet."
+        };
+
+    // The years jokes were added, newest first.
+    private IEnumerable<int> Years => all.Select(j => j.AddedOn.Year).Distinct().OrderDescending();
 
     protected override async Task OnInitializedAsync()
     {
         showing = Tabs.Select(t => t.Status).FirstOrDefault(s => Slug(s) == Show, JokeStatus.Submitted);
+        filter = new JokeFilter
+        {
+            Words = Words,
+            MinStars = int.TryParse(Rating, CultureInfo.InvariantCulture, out var stars) ? stars : null,
+            Unrated = Rating == UnratedValue,
+            Year = int.TryParse(Year, CultureInfo.InvariantCulture, out var added) ? added : null
+        };
+
         all = await Repository.GetForModerationAsync(HttpContext.RequestAborted);
-        shown = [.. all.Where(j => j.Status == showing)];
+        shown = [.. all.Where(j => j.Status == showing && filter.Matches(j))];
     }
 
-    private int Count(JokeStatus status) => all.Count(j => j.Status == status);
+    // Each pile's count, through the same filter.
+    private int Count(JokeStatus status) => all.Count(j => j.Status == status && filter.Matches(j));
+
+    // A tab keeps the filter.
+    private string Link(JokeStatus status)
+    {
+        var query = new Dictionary<string, object?>
+        {
+            ["show"] = Slug(status),
+            ["words"] = string.IsNullOrWhiteSpace(Words) ? null : Words.Trim(),
+            ["rating"] = string.IsNullOrEmpty(Rating) ? null : Rating,
+            ["year"] = string.IsNullOrEmpty(Year) ? null : Year
+        };
+
+        return "crew" + QueryString.Create(query.Where(q => q.Value is not null)
+            .Select(q => new KeyValuePair<string, string?>(q.Key, q.Value!.ToString())));
+    }
 
     private static string Slug(JokeStatus status) => status switch
     {

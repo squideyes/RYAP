@@ -45,9 +45,10 @@ public sealed class EmailRendererTests
     {
         var email = EmailRenderer.Render(new("Hi", "One\ntwo\n\nSee {{SiteUrl}}."), Values);
 
-        email.Html.ShouldContain("<p>One<br>two</p>");
-        email.Html.ShouldContain("<a href=\"https://ryouapirate.test/\"");
+        email.Html.ShouldContain("<p>One<br />\ntwo</p>");
+        email.Html.ShouldContain("href=\"https://ryouapirate.test/\"");
         email.Html.ShouldContain("</a>.</p>");
+        email.Text.ShouldBe("One\ntwo\n\nSee https://ryouapirate.test/.");
     }
 
     [Fact]
@@ -58,7 +59,53 @@ public sealed class EmailRendererTests
             [EmailTemplates.Message] = "Ahoy,\r\nme joke has a typo.\n\nThanks!"
         });
 
-        email.Html.ShouldContain("<p>Ahoy,<br>me joke has a typo.</p><p>Thanks!</p>");
+        email.Html.ShouldContain("<p>Ahoy,<br />\nme joke has a typo.</p>\n<p>Thanks!</p>");
+        email.Text.ShouldBe("Ahoy,\nme joke has a typo.\n\nThanks!");
+    }
+
+    [Fact]
+    public void Render_LaysOutTheWordingsMarkdown()
+    {
+        var email = EmailRenderer.Render(new("Hi", "**Q:** {{Question}}\n\n- one\n- *two*"), Values);
+
+        email.Html.ShouldContain("<strong>Q:</strong>");
+        email.Html.ShouldContain("<li><em>two</em></li>");
+        email.Text.ShouldBe($"Q: {Sneaky}\n\n- one\n- two");
+    }
+
+    [Fact]
+    public void Render_ShowsAValuesMarkdownAsWritten()
+    {
+        const string starry = "# Why *did* the [pirate](https://evil.test) say `arr`?\n1. Because";
+
+        var email = EmailRenderer.Render(new("Hi", "{{Question}}"), new Dictionary<string, string>
+        {
+            [EmailTemplates.Question] = starry
+        });
+
+        email.Html.ShouldNotContain("<em>");
+        email.Html.ShouldNotContain("<h1>");
+        email.Html.ShouldNotContain("<ol>");
+        email.Html.ShouldNotContain("evil.test\"");
+        email.Text.ShouldBe(starry);
+    }
+
+    [Fact]
+    public void Render_LinksAPlaceholderAddressFromWords()
+    {
+        var email = EmailRenderer.Render(new("Hi", "[Come aboard]({{SiteUrl}})"), Values);
+
+        email.Html.ShouldContain("href=\"https://ryouapirate.test/\"");
+        email.Html.ShouldContain(">Come aboard</a>");
+        email.Text.ShouldBe("Come aboard (https://ryouapirate.test/)");
+    }
+
+    [Fact]
+    public void Render_ColoursTheLinks()
+    {
+        var email = EmailRenderer.Render(new("Hi", "See https://ryouapirate.test/jokes"), Values);
+
+        email.Html.ShouldContain("<a style=\"color:#b8262c\" href=\"https://ryouapirate.test/jokes\"");
     }
 
     [Fact]
@@ -78,6 +125,7 @@ public sealed class EmailRendererTests
     [InlineData(EmailKind.Approved)]
     [InlineData(EmailKind.Rejected)]
     [InlineData(EmailKind.Message)]
+    [InlineData(EmailKind.ConfirmEmail)]
     public void Default_UsesOnlyPlaceholdersItsKindOffers(EmailKind kind)
     {
         var offered = EmailTemplates.Placeholders(kind).Select(p => p.Name).ToDictionary(name => name, _ => "x");

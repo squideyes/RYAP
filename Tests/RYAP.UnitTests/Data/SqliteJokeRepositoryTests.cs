@@ -186,7 +186,7 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
 
         joke.ShouldBe(new ModeratedJoke(
             pendingId, Contributions.Question, Contributions.Answer, Contributions.Name,
-            Contributions.Location, Contributions.Email, DateOnly.FromDateTime(Now), JokeStatus.Submitted));
+            Contributions.Location, Contributions.Email, DateOnly.FromDateTime(Now), JokeStatus.Submitted, JokeRating.None));
         (await repository.FindAsync(9999, Token)).ShouldBeNull();
     }
 
@@ -227,6 +227,19 @@ public sealed class SqliteJokeRepositoryTests : IAsyncLifetime
         jokes[0].Id.ShouldBe(pendingId);
         jokes[0].Status.ShouldBe(JokeStatus.Submitted);
         jokes.Select(j => j.Id).ShouldBeInOrder(SortDirection.Descending);
+    }
+
+    [Fact]
+    public async Task GetForModerationAsync_CarriesEachJokesRating()
+    {
+        var jokeId = await FirstApprovedIdAsync();
+        await repository.RateAsync(jokeId, Voters.First, null, 4, Now, Token);
+        await repository.RateAsync(jokeId, Voters.Second, null, 1, Now, Token);
+
+        var jokes = await repository.GetForModerationAsync(Token);
+
+        jokes.Single(j => j.Id == jokeId).Rating.ShouldBe(new JokeRating(2, 2.5));
+        jokes.Where(j => j.Id != jokeId).ShouldAllBe(j => j.Rating == JokeRating.None);
     }
 
     [Fact]

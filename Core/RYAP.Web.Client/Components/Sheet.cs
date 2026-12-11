@@ -11,5 +11,7 @@ public enum Sheet
     Contact,
     Privacy,
     Cookies,
-    Terms
+    Terms,
+    Help,
+    CrewHelp
 }

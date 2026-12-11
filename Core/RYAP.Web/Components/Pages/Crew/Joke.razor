@@ -14,8 +14,8 @@
 
     @if (joke is null)
     {
-        <h1>That joke's gone missing.</h1>
-        <p>There's no joke number @Id aboard. <a href="crew">Haul back to the hold</a></p>
+        <h1>That joke's gone overboard.</h1>
+        <p>There's no joke number @Id aboard. <a href="crew">Haul 'er back to the hold</a></p>
     }
     else
     {
@@ -30,7 +30,7 @@
             <DataAnnotationsValidator />
 
             <div class="field">
-                <label for="question">Question</label>
+                <label for="question">Setup</label>
                 <InputTextArea id="question" rows="2" @bind-Value="Form!.Question" />
                 <ValidationMessage For="() => Form!.Question" />
             </div>
@@ -49,14 +49,14 @@
                 </div>
 
                 <div class="field">
-                    <label for="location">From</label>
+                    <label for="location">Hails from</label>
                     <InputText id="location" @bind-Value="Form!.AuthorLocation" />
                     <ValidationMessage For="() => Form!.AuthorLocation" />
                 </div>
             </div>
 
             <p class="hint">
-                The teller's name and home go with every joke of theirs, so changing them here changes them everywhere.
+                The teller's name and home port sail with every joke of theirs, so changin' them here changes them everywhere.
                 Sent in @joke.AddedOn.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)@(joke.AuthorEmail is { } email ? $" from {email}" : "").
             </p>
 
@@ -64,7 +64,7 @@
             {
                 <p class="check">
                     <InputCheckbox id="tell" @bind-Value="Form!.TellAuthor" />
-                    <label for="tell">Let the teller know by email when I approve or keelhaul it</label>
+                    <label for="tell">Let the teller know by email when I set it sailin' or keelhaul it</label>
                 </p>
             }
 
@@ -81,7 +81,7 @@
             </div>
         </EditForm>
 
-        <p><a href="crew?show=@Slug(joke.Status)">Haul back to the hold</a></p>
+        <p><a href="crew?show=@Slug(joke.Status)">Haul 'er back to the hold</a></p>
     }
 </div>
 
@@ -135,8 +135,8 @@
         {
             failed = true;
             message = outcome == EditOutcome.DuplicateQuestion
-                ? "Another joke already asks that question. Nothing was changed."
-                : "That joke's gone missing.";
+                ? "Another joke already asks that, matey. Nothin' was changed."
+                : "That joke's gone overboard.";
             return;
         }
 
@@ -151,13 +151,13 @@
         {
             var tell = Form.TellAuthor && joke.AuthorEmail is not null;
             joke = await Moderator.DecideAsync(joke.Id, status, tell, cancellationToken);
-            message = (status == JokeStatus.Approved ? "Saved and approved: it's on the site." : "Rejected: it won't be shown.")
-                + (tell ? " The teller's been sent an email." : "");
+            message = (status == JokeStatus.Approved ? "Stowed and set sailin': it's on the site." : "Keelhauled: it won't be shown.")
+                + (tell ? " The teller's been sent a bottle (email)." : "");
         }
         else
         {
             joke = await Repository.FindAsync(joke.Id, cancellationToken);
-            message = "Saved.";
+            message = "Stowed.";
         }
     }
 
@@ -172,21 +172,21 @@
     {
         JokeStatus.Approved => "on the site",
         JokeStatus.Rejected => "keelhauled",
-        _ => "waiting"
+        _ => "waitin'"
     };
 
     private sealed class JokeForm
     {
-        [Required, StringLength(ContributionRules.QuestionMax)]
+        [Required(ErrorMessage = "Every joke needs a setup, matey."), StringLength(ContributionRules.QuestionMax)]
         public string Question { get; set; } = "";
 
-        [Required, StringLength(ContributionRules.AnswerMax)]
+        [Required(ErrorMessage = "A joke without a zinger be no joke at all!"), StringLength(ContributionRules.AnswerMax)]
         public string Answer { get; set; } = "";
 
-        [Required, StringLength(ContributionRules.NameMax)]
+        [Required(ErrorMessage = "Who told it, matey?"), StringLength(ContributionRules.NameMax)]
         public string AuthorName { get; set; } = "";
 
-        [Required, StringLength(ContributionRules.LocationMax)]
+        [Required(ErrorMessage = "Where do they hail from?"), StringLength(ContributionRules.LocationMax)]
         public string AuthorLocation { get; set; } = "";
 
         public bool TellAuthor { get; set; }

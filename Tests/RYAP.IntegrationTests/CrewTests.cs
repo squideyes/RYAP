@@ -72,7 +72,7 @@ public sealed class CrewTests : IAsyncLifetime
     {
         var page = await SignInAsync("not-it");
 
-        page.ShouldContain("don&#x27;t match anyone");
+        page.ShouldContain("don&#x27;t match any hand");
         (await client.GetStringAsync("/crew", Token)).ShouldContain("Who goes there?");
     }
 
@@ -82,7 +82,7 @@ public sealed class CrewTests : IAsyncLifetime
         var page = await SignInAsync(Password);
 
         page.ShouldContain("Ahoy, Marie");
-        page.ShouldContain("Waiting (0)");
+        page.ShouldContain("Waitin&#x27; (0)");
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public sealed class CrewTests : IAsyncLifetime
             new("Form.Action", "approve")
         ], Token);
 
-        (await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(Token)).ShouldContain("Saved and approved");
+        (await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(Token)).ShouldContain("Stowed and set sailin");
         var published = await client.GetFromJsonAsync<List<Joke>>(Paths.Jokes, Token);
         published.ShouldNotBeNull().ShouldContain(j => j.Question == BetterQuestion);
         (await outbox.NextToAsync(Teller, Token)).Text.ShouldContain(BetterQuestion);
@@ -131,6 +131,42 @@ public sealed class CrewTests : IAsyncLifetime
 
         thanks.Subject.ShouldBe("Got it, Captain Bluebeard");
         thanks.Text.ShouldBe($"We'll read {Question} soon.");
+    }
+
+    [Fact]
+    public async Task EmailEditor_ShowsUnstowedWordingFormattedWithoutSavingIt()
+    {
+        await SignInAsync(Password);
+        const string editor = "/crew/emails/received";
+
+        using var response = await client.SubmitAsync(editor, await client.GetStringAsync(editor, Token), "email",
+        [
+            new("Form.Subject", "Ahoy {{AuthorName}}"),
+            new("Form.Body", "**Arr**, {{AuthorName}}!"),
+            new("Form.Go", "formatted")
+        ], Token);
+        var page = await response.EnsureSuccessStatusCode().Content.ReadAsStringAsync(Token);
+
+        page.ShouldContain("<strong>Arr</strong>, Captain Bluebeard!");
+        page.ShouldContain("Not stowed yet");
+        using var scope = factory.Services.CreateScope();
+        var templates = scope.ServiceProvider.GetRequiredService<RYAP.Core.Email.IEmailTemplateStore>();
+        (await templates.IsCustomAsync(RYAP.Core.Email.EmailKind.Received, Token)).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("/crew?show=approved&words=hide+boat", true)]
+    [InlineData("/crew?show=approved&words=hide+boat&year=1999", false)]
+    [InlineData("/crew?show=approved&words=hide+boat&rating=5", false)]
+    [InlineData("/crew?show=rejected&words=hide+boat", false)]
+    public async Task Jokes_FilterLikeTheVisitorsList(string path, bool showsIt)
+    {
+        await SignInAsync(Password);
+
+        var page = await client.GetStringAsync(path, Token);
+
+        page.Contains("Where did the pirate hide his boat?", StringComparison.Ordinal).ShouldBe(showsIt);
+        page.ShouldNotContain("Why did the pirate go to Yale?");
     }
 
     [Fact]

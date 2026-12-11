@@ -14,3 +14,12 @@ document.addEventListener('click', event => {
     button.setAttribute('aria-label', show ? 'Bury the password' : 'Peek at the password');
     input.focus();
 });
+
+// A filter form marked data-autosubmit looks again as soon as one of its dropdowns changes.
+document.addEventListener('change', event => {
+    const form = event.target.matches('select') && event.target.closest('form[data-autosubmit]');
+
+    if (form) {
+        form.requestSubmit();
+    }
+});

@@ -1,6 +1,6 @@
 namespace RYAP.Core;
 
-/// <summary>A joke as a moderator sees it, whatever its status.</summary>
+/// <summary>A joke as a moderator sees it, whatever its status, with how visitors rated it.</summary>
 public sealed record ModeratedJoke(
     int Id,
     string Question,
@@ -9,4 +9,5 @@ public sealed record ModeratedJoke(
     string AuthorLocation,
     string? AuthorEmail,
     DateOnly AddedOn,
-    JokeStatus Status);
+    JokeStatus Status,
+    JokeRating Rating);

@@ -9,7 +9,7 @@
     else
     {
         <p>
-            A question, a joke that needs fixing, or one of yours you'd like taken down: write to the crew here.
+            A question, a joke that needs fixin', or one of yers ye'd like taken down: write to the crew here.
             To send a new joke, use <SheetLink Class="link-button" Href="contribute" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contribute)">Add yer joke</SheetLink> instead.
         </p>
 
@@ -18,20 +18,20 @@
 
             <div class="field-pair">
                 <div class="field">
-                    <label for="contact-name">Your name</label>
+                    <label for="contact-name">Yer name</label>
                     <InputText id="contact-name" @bind-Value="message.Name" autocomplete="name" />
                     <ValidationMessage For="() => message.Name" />
                 </div>
 
                 <div class="field">
-                    <label for="contact-email">Your email</label>
+                    <label for="contact-email">Yer email</label>
                     <InputText id="contact-email" type="email" @bind-Value="message.Email" autocomplete="email" />
                     <ValidationMessage For="() => message.Email" />
                 </div>
             </div>
 
             <div class="field">
-                <label for="contact-message">Message</label>
+                <label for="contact-message">Yer message</label>
                 <InputTextArea id="contact-message" rows="6" @bind-Value="message.Message" />
                 <ValidationMessage For="() => message.Message" />
             </div>
@@ -42,7 +42,7 @@
             </div>
 
             <p class="hint">
-                The crew sees your name and email so they can reply. The
+                The crew sees yer name and email so they can write back. The
                 <SheetLink Class="link-button" Href="privacy" OnOpen="() => OnOpen.InvokeAsync(Sheet.Privacy)">Privacy</SheetLink> sheet says more.
             </p>
 
@@ -78,10 +78,10 @@
             problem = result switch
             {
                 ContactResult.Sent => null,
-                ContactResult.Invalid => "Something in there didn't pass muster. Check each field and try again.",
+                ContactResult.Invalid => "Somethin' in there didn't pass muster. Check each field and try again.",
                 ContactResult.TooMany => "Ye've sent a few bottles already. Give the crew an hour to catch up.",
-                ContactResult.Unavailable => "The bottles aren't reaching anyone just now. Please try again another day.",
-                _ => "The bottle sank on the way. Please try again in a while."
+                ContactResult.Unavailable => "The bottles aren't reachin' anyone just now. Try again another day, matey.",
+                _ => "The bottle sank on the way. Try again in a while, matey."
             };
         }
         finally

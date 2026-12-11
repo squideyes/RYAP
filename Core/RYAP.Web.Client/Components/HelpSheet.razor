@@ -1,0 +1,50 @@
+@* How to sail the site, for visitors: reading, the list, rating and sending a joke. *@
+
+<div class="small-print">
+    <p>New aboard? Here be how the ship sails. If something's gone wrong instead, try <SheetLink Class="link-button" Href="support" OnOpen="() => OnOpen.InvokeAsync(Sheet.Support)">Support</SheetLink>.</p>
+
+    <h3>Readin' the jokes</h3>
+    <p>
+        Each joke flies on the sail with its setup showing. Open the treasure chest to see the zinger, and click
+        it again to shut it. Fire the cannons, port (left) or starboard (right), for the joke before or after.
+        The jokes come shuffled, so every visit starts somewhere new.
+    </p>
+
+    <h3>Huntin' fer a joke</h3>
+    <p>
+        <SheetLink Class="link-button" Href="jokes" OnOpen="() => OnOpen.InvokeAsync(Sheet.AllJokes)">See 'em all in a list</SheetLink>
+        lays every joke out at once. Type words to find a joke by its setup, its zinger, or its teller's name or
+        home port, and pick a rating or a year to narrow it further. Click <b>Unfurl</b> on one to hoist it
+        onto the sail.
+    </p>
+
+    <h3>Ratin' a joke</h3>
+    <p>
+        Once the chest be open, give the joke one to five stars, or the skull if it deserves to walk the plank.
+        Change yer mind and yer new rating replaces the old one. Ratings need a cookie, so if yer browser
+        blocks them ye can still read the jokes but not rate 'em.
+    </p>
+
+    <h3>Sendin' a joke</h3>
+    <p>
+        Click <SheetLink Class="link-button" Href="contribute" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contribute)">Add yer joke</SheetLink>,
+        then give us its setup and zinger, yer name, yer email and yer home port (Town, State or Town, Country).
+        Ye don't need to add the question mark or the exclamation mark; the ship does that for ye.
+    </p>
+    <ul>
+        <li>The first time ye send one, we email ye a link to confirm yer address. Yer joke waits until ye click it, and then never again.</li>
+        <li>The crew reads every joke before it goes on the site, and emails ye when they've decided.</li>
+        <li>The site remembers yer name, email and home port fer next time. <b>Scrub me from the log</b>, under the form, makes it forget.</li>
+    </ul>
+
+    <h3>Still stuck?</h3>
+    <p>
+        <SheetLink Class="link-button" Href="contact" OnOpen="() => OnOpen.InvokeAsync(Sheet.Contact)">Toss us a bottle</SheetLink>
+        and the crew will help ye out.
+    </p>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<Sheet> OnOpen { get; set; }
+}

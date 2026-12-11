@@ -13,8 +13,8 @@
 
     @if (kind is not { } k)
     {
-        <h1>No such email.</h1>
-        <p><a href="crew/emails">Haul back to the bottles</a></p>
+        <h1>No such bottle aboard.</h1>
+        <p><a href="crew/emails">Haul 'er back to the bottles</a></p>
     }
     else
     {
@@ -25,8 +25,10 @@
             <p class="crew-message good" role="status">@message</p>
         }
 
-        <EditForm Model="Form" FormName="email" OnValidSubmit="SubmitAsync" class="crew-form">
+        @* The tabs are submit buttons, so whatever's been typed rides along to the next tab unsaved. *@
+        <EditForm Model="Form" FormName="email" OnSubmit="SubmitAsync" class="crew-form">
             <DataAnnotationsValidator />
+            <input type="hidden" name="Form.Tab" value="@tab" />
 
             <div class="field">
                 <label for="subject">Subject</label>
@@ -34,13 +36,51 @@
                 <ValidationMessage For="() => Form!.Subject" />
             </div>
 
-            <div class="field">
-                <label for="body">Message</label>
-                <InputTextArea id="body" rows="14" @bind-Value="Form!.Body" />
+            <nav class="crew-tabs email-tabs" aria-label="Views of the message">
+                @foreach (var (view, label) in Views)
+                {
+                    <button type="submit" name="Form.Go" value="@view" class="link-button @(view == tab ? "current" : null)"
+                            aria-current="@(view == tab ? "true" : null)">@label</button>
+                }
+                @if (Unstowed)
+                {
+                    <span class="unstowed">Not stowed yet</span>
+                }
+            </nav>
+
+            <div class="field" hidden="@(tab != MarkdownView)">
+                <label for="body" class="visually-hidden">Message, in Markdown</label>
+                <InputTextArea id="body" rows="16" spellcheck="true" @bind-Value="Form!.Body" />
                 <ValidationMessage For="() => Form!.Body" />
+                <p class="hint">
+                    A blank line starts a new paragraph and a single one breaks the line. <code>**bold**</code>,
+                    <code>*slanted*</code>, <code>[words]({{SiteUrl}})</code> and <code>- lists</code> all work, and
+                    web addresses become links on their own.
+                </p>
             </div>
 
-            <p class="hint">A blank line starts a new paragraph. Links become clickable on their own.</p>
+            @if (tab == FormattedView)
+            {
+                <p class="hint">With a made-up joke. Stow it to keep it.</p>
+                <div class="crew-preview">
+                    <p class="crew-preview-subject"><b>Subject:</b> @preview!.Subject</p>
+                    @((MarkupString)preview.Html)
+                </div>
+            }
+            else if (tab == PlaceholdersView)
+            {
+                <p class="hint">
+                    Write one as <code>{{AuthorName}}</code> and it fills in fer each email. Put an address
+                    behind words with <code>[Come aboard]({{SiteUrl}})</code>.
+                </p>
+                <dl class="crew-placeholders">
+                    @foreach (var (name, meaning) in EmailTemplates.Placeholders(k))
+                    {
+                        <dt><code>{{@name}}</code></dt>
+                        <dd>@meaning</dd>
+                    }
+                </dl>
+            }
 
             <div class="crew-actions">
                 <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button go">Stow it</button>
@@ -51,115 +91,6 @@
             </div>
         </EditForm>
 
-        <h2>Placeholders</h2>
-        <dl class="crew-placeholders">
-            @foreach (var (name, meaning) in EmailTemplates.Placeholders(k))
-            {
-                <dt><code>{{@name}}</code></dt>
-                <dd>@meaning</dd>
-            }
-        </dl>
-
-        <h2>How it looks</h2>
-        <p class="hint">With a made-up joke, as it's saved now.</p>
-        <div class="crew-preview">
-            <p class="crew-preview-subject"><b>Subject:</b> @preview!.Subject</p>
-            @((MarkupString)preview.Html)
-        </div>
-
-        <p><a href="crew/emails">Haul back to the bottles</a></p>
+        <p><a href="crew/emails">Haul 'er back to the bottles</a></p>
     }
 </div>
-
-@code {
-    private const string SaveAction = "save";
-    private const string ResetAction = "reset";
-
-    private static readonly Dictionary<string, string> Sample = new()
-    {
-        [EmailTemplates.AuthorName] = "Captain Bluebeard",
-        [EmailTemplates.AuthorLocation] = "Port Royal, Jamaica",
-        [EmailTemplates.Question] = "What be a pirate's favourite letter?",
-        [EmailTemplates.Answer] = "Ye'd think it be R, but his first love be the C.",
-        [EmailTemplates.SiteUrl] = "https://ryouapirate.com/",
-        [EmailTemplates.ApproveUrl] = "https://ryouapirate.com/moderate?t=…",
-        [EmailTemplates.RejectUrl] = "https://ryouapirate.com/moderate?t=…",
-        [EmailTemplates.EditUrl] = "https://ryouapirate.com/crew/jokes/76",
-        [EmailTemplates.LinkDays] = "14"
-    };
-
-    private EmailKind? kind;
-    private bool custom;
-    private string? message;
-    private RenderedEmail? preview;
-
-    [Parameter]
-    public string Kind { get; set; } = "";
-
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
-
-    [SupplyParameterFromForm(FormName = "email")]
-    private EmailForm? Form { get; set; }
-
-    private string Title => kind is { } k ? EmailTemplates.Describe(k) : "No such email";
-
-    protected override async Task OnInitializedAsync()
-    {
-        kind = Enum.TryParse<EmailKind>(Kind, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
-            && !int.TryParse(Kind, out _) ? parsed : null;
-
-        if (kind is { } k)
-        {
-            var wording = await LoadAsync(k);
-            Form ??= new EmailForm { Subject = wording.Subject, Body = wording.Body };
-        }
-
-        Form ??= new();
-    }
-
-    private async Task SubmitAsync()
-    {
-        if (kind is not { } k || Form is null)
-            return;
-
-        var cancellationToken = HttpContext.RequestAborted;
-
-        if (Form.Action == ResetAction)
-        {
-            await Templates.ResetAsync(k, cancellationToken);
-            message = "Changes belayed: the ship's own wording is back.";
-        }
-        else
-        {
-            await Templates.SaveAsync(k, new EmailTemplate(Form.Subject.Trim(), Form.Body.Trim()), cancellationToken);
-            message = "Saved. The next email of this kind uses it.";
-        }
-
-        var wording = await LoadAsync(k);
-        Form.Subject = wording.Subject;
-        Form.Body = wording.Body;
-    }
-
-    private async Task<EmailTemplate> LoadAsync(EmailKind k)
-    {
-        var cancellationToken = HttpContext.RequestAborted;
-        var wording = await Templates.GetAsync(k, cancellationToken);
-
-        custom = await Templates.IsCustomAsync(k, cancellationToken);
-        preview = EmailRenderer.Render(wording, Sample);
-
-        return wording;
-    }
-
-    private sealed class EmailForm
-    {
-        [Required(ErrorMessage = "Every email needs a subject."), StringLength(200)]
-        public string Subject { get; set; } = "";
-
-        [Required(ErrorMessage = "Say something, matey."), StringLength(5000)]
-        public string Body { get; set; } = "";
-
-        public string? Action { get; set; }
-    }
-}

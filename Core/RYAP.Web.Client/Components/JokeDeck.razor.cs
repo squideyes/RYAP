@@ -203,7 +203,7 @@ public partial class JokeDeck
 
             if (summary is null)
             {
-                note = "That rating got lost at sea. Try again?";
+                note = "That rating got lost at sea. Try again, matey?";
                 return;
             }
 
@@ -214,7 +214,7 @@ public partial class JokeDeck
             if (position >= 0)
                 Jokes[position] = joke with { Rating = summary };
 
-            note = stars == 0 ? "Walk the plank, ye joke!" : "Thank ye for rating!";
+            note = stars == 0 ? "Walk the plank, ye joke!" : "Thank ye fer ratin'!";
         }
         finally
         {

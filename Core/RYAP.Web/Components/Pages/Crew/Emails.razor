@@ -12,14 +12,14 @@
     <CrewNav Section="emails" />
 
     <h1>The emails</h1>
-    <p>What the site writes, and when. Change the wording to suit; the <code>{{Placeholders}}</code> fill in for each joke.</p>
+    <p>Every bottle the ship sends, and when. Open one to change its wording, in Markdown; the <code>{{Placeholders}}</code> fill in fer each joke.</p>
 
     <ul class="crew-emails">
         @foreach (var (kind, custom) in kinds)
         {
             <li>
                 <a href="crew/emails/@Slug(kind)">@EmailTemplates.Describe(kind)</a>
-                <span class="byline">@(custom ? "your wording" : "the standard wording")</span>
+                <span class="byline">@(custom ? "yer own wording" : "the ship's own wording")</span>
             </li>
         }
     </ul>

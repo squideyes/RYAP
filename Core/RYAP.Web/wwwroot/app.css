@@ -227,7 +227,7 @@ p {
 }
 
 .crew-nav a.current,
-.crew-tabs a.current {
+.crew-tabs .current {
     color: var(--ink);
     text-decoration: underline;
     text-decoration-color: var(--gold);
@@ -250,8 +250,61 @@ p {
     margin-bottom: 14px;
 }
 
-.crew-tabs a {
+.crew-tabs a,
+.crew-tabs button {
     text-decoration: none;
+}
+
+/* The jokes filter: words on one line; rating, year and the button on the next. */
+.crew-filter {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.crew-filter .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.crew-filter input,
+.crew-filter select {
+    min-width: 0;
+    font: inherit;
+    color: var(--ink);
+    background: #fffaf0;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy);
+}
+
+.crew-filter input {
+    padding: 6px 12px;
+}
+
+.crew-filter select {
+    padding: 3px 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.crew-filter .shown {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.crew-joke .score {
+    font-weight: 700;
+    color: #9a6c00;
+}
+
+/* Says the wording on screen differs from what's stowed. */
+.email-tabs .unstowed {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--red);
 }
 
 .crew-jokes {
@@ -324,6 +377,11 @@ p {
     display: grid;
     gap: 4px;
     margin: 0 0 14px;
+}
+
+/* Hidden means hidden, even where a rule above lays the element out (the email editor's other tabs). */
+.crew-form [hidden] {
+    display: none;
 }
 
 .crew-form label,

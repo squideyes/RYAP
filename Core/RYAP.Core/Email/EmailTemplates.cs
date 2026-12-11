@@ -45,10 +45,10 @@ public static class EmailTemplates
         EmailKind.NewJoke =>
         [
             .. Common,
-            (ApproveUrl, "a link that approves the joke (after a confirm)"),
-            (RejectUrl, "a link that rejects the joke (after a confirm)"),
-            (EditUrl, "the joke in the crew's quarters, to edit it first"),
-            (LinkDays, "how many days the approve and reject links work")
+            (ApproveUrl, "a link that sets the joke sailin' (after ye make sure)"),
+            (RejectUrl, "a link that keelhauls the joke (after ye make sure)"),
+            (EditUrl, "the joke in the crew's quarters, to swab it down first"),
+            (LinkDays, "how many days the sailin' and keelhaul links work")
         ],
         EmailKind.Message =>
         [
@@ -73,14 +73,14 @@ public static class EmailTemplates
             """
             Ahoy! {{AuthorName}} of {{AuthorLocation}} sent in a joke:
 
-            Q: {{Question}}
-            A: {{Answer}}
+            **Q:** {{Question}}
+            **A:** {{Answer}}
 
-            Approve: {{ApproveUrl}}
-            Reject: {{RejectUrl}}
-            Edit it first: {{EditUrl}}
+            Set it sailin': {{ApproveUrl}}
+            Keelhaul it: {{RejectUrl}}
+            Swab it down first: {{EditUrl}}
 
-            The approve and reject links ask you to confirm, and work for {{LinkDays}} days.
+            The first two links ask ye to make sure, and work fer {{LinkDays}} days.
             """),
 
         EmailKind.ConfirmEmail => new(
@@ -88,17 +88,16 @@ public static class EmailTemplates
             """
             Ahoy {{AuthorName}},
 
-            Thanks for sending in yer joke:
+            Thank ye fer sendin' in yer joke:
 
-            Q: {{Question}}
-            A: {{Answer}}
+            **Q:** {{Question}}
+            **A:** {{Answer}}
 
             Before it goes to the captain, confirm this be yer address:
 
             {{ConfirmUrl}}
 
-            The link works for {{LinkDays}} days, and you only need to do this once. If you
-            didn't send a joke, ignore this email and nothing more will come of it.
+            The link works fer {{LinkDays}} days, and ye only need do this once. If ye didn't send a joke, ignore this email and nothin' more will come of it.
 
             Marie, R-You A Pirate
             {{SiteUrl}}
@@ -109,12 +108,12 @@ public static class EmailTemplates
             """
             Ahoy {{AuthorName}},
 
-            Thanks for sending in yer joke:
+            Thank ye fer sendin' in yer joke:
 
-            Q: {{Question}}
-            A: {{Answer}}
+            **Q:** {{Question}}
+            **A:** {{Answer}}
 
-            The captain will give it a look and let you know if it makes the crossing.
+            The captain will give it a look and let ye know if it makes the crossing.
 
             Marie, R-You A Pirate
             {{SiteUrl}}
@@ -125,10 +124,10 @@ public static class EmailTemplates
             """
             Ahoy {{AuthorName}},
 
-            Good news: yer joke is aboard for all to enjoy.
+            Good news: yer joke be aboard fer all to enjoy.
 
-            Q: {{Question}}
-            A: {{Answer}}
+            **Q:** {{Question}}
+            **A:** {{Answer}}
 
             Have a look, and pass it on to yer mateys: {{SiteUrl}}
 
@@ -140,12 +139,12 @@ public static class EmailTemplates
             """
             Ahoy {{AuthorName}},
 
-            Thanks for sending in yer joke:
+            Thank ye fer sendin' in yer joke:
 
-            Q: {{Question}}
-            A: {{Answer}}
+            **Q:** {{Question}}
+            **A:** {{Answer}}
 
-            This one won't be sailing with us, but don't let that stop you sending more.
+            This one won't be sailin' with us, but don't let that stop ye sendin' more.
 
             Marie, R-You A Pirate
             {{SiteUrl}}

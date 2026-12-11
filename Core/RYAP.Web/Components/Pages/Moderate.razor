@@ -20,7 +20,7 @@
     }
     else if (joke is null)
     {
-        <h1>That joke's gone missing.</h1>
+        <h1>That joke's gone overboard.</h1>
         <p>There's no joke number @request.JokeId aboard.</p>
     }
     else
@@ -35,14 +35,14 @@
 
         @if (done)
         {
-            <p>@(target == JokeStatus.Approved ? "It's on the site now." : "Keelhauled. It won't be shown.")</p>
+            <p>@(target == JokeStatus.Approved ? "She's sailin' on the site now." : "Keelhauled. It won't be shown.")</p>
         }
         else
         {
             <p>It's @StatusText(joke.Status) right now.</p>
             <EditForm Model="Form" FormName="moderate" OnValidSubmit="ConfirmAsync">
                 <button type="submit" class="sketch-button @(target == JokeStatus.Approved ? "go" : "stop")">
-                    @(target == JokeStatus.Approved ? "Aye, approve it" : "Nay, keelhaul it")
+                    @(target == JokeStatus.Approved ? "Aye, set 'er sailin'" : "Nay, keelhaul it")
                 </button>
             </EditForm>
         }
@@ -102,7 +102,7 @@
     {
         JokeStatus.Approved => "approved and showing",
         JokeStatus.Rejected => "keelhauled",
-        _ => "waiting for approval"
+        _ => "waitin' fer the captain"
     };
 
     public sealed class ConfirmModel;

@@ -81,6 +81,21 @@ public sealed class JokeFilterTests
         filter.Matches(unrated).ShouldBe(expected);
     }
 
+    [Theory]
+    [InlineData("vacation", null, AddedYear, true)]
+    [InlineData("barbara ramona", 3, AddedYear, true)]
+    [InlineData("vacation", 4, null, false)]
+    [InlineData("vacation", null, AddedYear + 1, false)]
+    [InlineData("parrot", null, null, false)]
+    public void Matches_ACrewJokeTheSameWay(string words, int? minStars, int? year, bool expected)
+    {
+        var filter = new JokeFilter { Words = words, MinStars = minStars, Year = year };
+        var crewJoke = new ModeratedJoke(1, Question, Answer, AuthorName, AuthorLocation, null,
+            new DateOnly(AddedYear, 2, 7), JokeStatus.Submitted, ratedThreeAndAHalf.Rating);
+
+        filter.Matches(crewJoke).ShouldBe(expected);
+    }
+
     private static Joke AJoke(JokeRating rating) =>
         new(1, Question, Answer, AuthorName, AuthorLocation, new DateOnly(AddedYear, 2, 7), rating);
 }

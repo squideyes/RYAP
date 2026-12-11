@@ -16,7 +16,7 @@ public sealed class JokeEmailsTests
 
     private static readonly ModeratedJoke Moderated = new(
         JokeId, Contributions.Question, Contributions.Answer, Contributions.Name, Contributions.Location,
-        Contributions.Email, DateOnly.FromDateTime(TestClock.DefaultNow.UtcDateTime), JokeStatus.Approved);
+        Contributions.Email, DateOnly.FromDateTime(TestClock.DefaultNow.UtcDateTime), JokeStatus.Approved, JokeRating.None);
 
     private readonly TestServices services = new();
 

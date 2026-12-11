@@ -4,7 +4,7 @@
 <div class="all-jokes">
     <div class="filter">
         <label class="visually-hidden" for="joke-filter">Filter the jokes by words</label>
-        <input id="joke-filter" type="search" placeholder="Filter by word, name or place" autocomplete="off"
+        <input id="joke-filter" type="search" placeholder="Hunt by word, name or port" autocomplete="off"
                spellcheck="false" @bind="words" @bind:event="oninput" />
         <div class="choices">
             <label class="visually-hidden" for="joke-rating">Rating</label>
@@ -30,7 +30,7 @@
 
     @if (Shown.Count == 0)
     {
-        <p class="none">No jokes match all that. Try a looser filter?</p>
+        <p class="none">No jokes match all that, matey. Try castin' a wider net?</p>
     }
     else
     {

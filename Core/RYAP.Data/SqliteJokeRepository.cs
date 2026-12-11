@@ -13,9 +13,16 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 
     private const string ModeratedSql = $"""
         SELECT j.Id, j.Question, j.Answer, a.Name AS AuthorName, a.Location AS AuthorLocation,
-               a.Email AS AuthorEmail, j.AddedOn, j.Status
+               a.Email AS AuthorEmail, j.AddedOn, j.Status,
+               COALESCE(r.RatingCount, 0) AS RatingCount,
+               COALESCE(r.RatingAverage, 0.0) AS RatingAverage
         FROM Jokes j
         JOIN Authors a ON a.Id = j.AuthorId
+        LEFT JOIN (
+            SELECT JokeId, COUNT(*) AS RatingCount, AVG(Stars) AS RatingAverage
+            FROM Ratings
+            GROUP BY JokeId
+        ) r ON r.JokeId = j.Id
         WHERE {CrewCanSee}
         """;
 
@@ -330,7 +337,8 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
 
     private static ModeratedJoke ToModerated(ModeratedRow row) => new(
         (int)row.Id, row.Question, row.Answer, row.AuthorName, row.AuthorLocation, row.AuthorEmail,
-        DateOnly.ParseExact(row.AddedOn, DateFormat, CultureInfo.InvariantCulture), (JokeStatus)row.Status);
+        DateOnly.ParseExact(row.AddedOn, DateFormat, CultureInfo.InvariantCulture), (JokeStatus)row.Status,
+        new JokeRating((int)row.RatingCount, row.RatingAverage));
 
     private static string ToText(DateTime utc) =>
         DateTime.SpecifyKind(utc, DateTimeKind.Utc).ToString("O", CultureInfo.InvariantCulture);
@@ -358,6 +366,8 @@ public sealed class SqliteJokeRepository(SqliteConnectionFactory connections) : 
         public string? AuthorEmail { get; init; }
         public string AddedOn { get; init; } = "";
         public long Status { get; init; }
+        public long RatingCount { get; init; }
+        public double RatingAverage { get; init; }
     }
 
     private sealed class RatingRow

@@ -6,7 +6,7 @@ namespace RYAP.Core;
 /// <item><see cref="Words"/>: each word must turn up in the question, the answer, or the
 /// teller's name or home. Case doesn't matter, and a hyphen matches the dashes the jokes use
 /// ("R-V" finds "R–V").</item>
-/// <item><see cref="MinStars"/>: rated jokes whose crew average is at least this.</item>
+/// <item><see cref="MinStars"/>: rated jokes whose visitors' average is at least this.</item>
 /// <item><see cref="Unrated"/>: only jokes nobody has rated yet.</item>
 /// <item><see cref="Year"/>: jokes added that year.</item>
 /// </list>
@@ -29,19 +29,43 @@ public sealed record JokeFilter
     {
         ArgumentNullException.ThrowIfNull(joke);
 
-        if (Unrated && joke.Rating.Count > 0)
+        return Matches(joke.Rating, joke.AddedOn, joke.Question, joke.Answer, joke.AuthorName, joke.AuthorLocation);
+    }
+
+    /// <summary>The same test for a joke in the crew's quarters, whatever its status.</summary>
+    public bool Matches(ModeratedJoke joke)
+    {
+        ArgumentNullException.ThrowIfNull(joke);
+
+        return Matches(joke.Rating, joke.AddedOn, joke.Question, joke.Answer, joke.AuthorName, joke.AuthorLocation);
+    }
+
+    private bool Matches(JokeRating rating, DateOnly addedOn, params ReadOnlySpan<string> fields)
+    {
+        if (Unrated && rating.Count > 0)
             return false;
 
-        if (MinStars is { } stars && (joke.Rating.Count == 0 || joke.Rating.Average < stars))
+        if (MinStars is { } stars && (rating.Count == 0 || rating.Average < stars))
             return false;
 
-        if (Year is { } year && joke.AddedOn.Year != year)
+        if (Year is { } year && addedOn.Year != year)
             return false;
 
-        return string.IsNullOrWhiteSpace(Words) || Normalize(Words)
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .All(word => Holds(joke.Question, word) || Holds(joke.Answer, word)
-                || Holds(joke.AuthorName, word) || Holds(joke.AuthorLocation, word));
+        if (string.IsNullOrWhiteSpace(Words))
+            return true;
+
+        foreach (var word in Normalize(Words).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var found = false;
+
+            foreach (var field in fields)
+                found |= Holds(field, word);
+
+            if (!found)
+                return false;
+        }
+
+        return true;
     }
 
     private static bool Holds(string text, string word) =>

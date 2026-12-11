@@ -8,17 +8,17 @@ namespace RYAP.Core;
 /// </summary>
 public sealed class Contribution
 {
-    public const string BadEmail = "That email address don't look right (e.g. anne@example.com).";
+    public const string BadEmail = "That email don't look shipshape (e.g. anne@example.com).";
     public const string BadLocation = "Give yer home port as Town, State or Town, Country (e.g. New York, NY).";
 
-    [Required(ErrorMessage = "A valid email must be supplied.")]
+    [Required(ErrorMessage = "We'll be needin' yer email, matey.")]
     [RegularExpression(ContributionRules.EmailPattern, ErrorMessage = BadEmail)]
     [StringLength(ContributionRules.EmailMax, MinimumLength = ContributionRules.EmailMin, ErrorMessage = BadEmail)]
     public string Email { get; set; } = "";
 
-    [Required(ErrorMessage = "A first and last name must be supplied!")]
+    [Required(ErrorMessage = "Give us yer first and last name, ye scallywag!")]
     [StringLength(ContributionRules.NameMax, MinimumLength = ContributionRules.NameMin,
-        ErrorMessage = "A first and last name must be supplied!")]
+        ErrorMessage = "Give us yer first and last name, ye scallywag!")]
     public string Name { get; set; } = "";
 
     [Required(ErrorMessage = BadLocation)]
@@ -27,14 +27,14 @@ public sealed class Contribution
     [StringLength(ContributionRules.LocationMax, MinimumLength = ContributionRules.LocationMin, ErrorMessage = BadLocation)]
     public string Location { get; set; } = "";
 
-    [Required(ErrorMessage = "The setup is required.")]
+    [Required(ErrorMessage = "Every joke needs a setup, matey.")]
     [Display(Name = "Setup")]
-    [StringLength(ContributionRules.QuestionMax, MinimumLength = ContributionRules.QuestionMin)]
+    [StringLength(ContributionRules.QuestionMax, MinimumLength = ContributionRules.QuestionMin, ErrorMessage = "Yer setup should run {2} to {1} characters.")]
     public string Question { get; set; } = "";
 
-    [Required(ErrorMessage = "The zinger is required.")]
+    [Required(ErrorMessage = "A joke without a zinger be no joke at all!")]
     [Display(Name = "Zinger")]
-    [StringLength(ContributionRules.AnswerMax, MinimumLength = ContributionRules.AnswerMin)]
+    [StringLength(ContributionRules.AnswerMax, MinimumLength = ContributionRules.AnswerMin, ErrorMessage = "Yer zinger should run {2} to {1} characters.")]
     public string Answer { get; set; } = "";
 
     /// <summary>Honeypot: hidden from people, so anything typed here came from a bot.</summary>
