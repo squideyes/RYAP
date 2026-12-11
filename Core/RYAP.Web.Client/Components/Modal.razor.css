@@ -1,0 +1,90 @@
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    background: rgba(40, 26, 12, 0.6);
+    animation: fade-in 0.15s ease-out;
+}
+
+.modal {
+    position: relative;
+    width: 100%;
+    max-width: 620px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 24px);
+    overflow: hidden;
+    padding: 16px clamp(16px, 5vw, 28px) 24px;
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: var(--sketchy-alt);
+    box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.35);
+    animation: drop-in 0.2s ease-out;
+}
+
+/* The sheet's words scroll inside its margins, so the scrollbar never rides the outline. */
+.body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 -6px;
+    padding: 4px 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: #9c8a66 #f1e6cf;
+}
+
+/* Content that scrolls a part of itself (a list under a filter) fills the sheet instead. */
+.body.fills {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.modal.wide {
+    max-width: 900px;
+}
+
+/* A sheet with its own scrolling list keeps one height, so filtering does not make it jump. */
+.modal.tall {
+    height: calc(100dvh - 24px);
+}
+
+header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+h2 {
+    margin: 6px 0 0;
+    font-size: clamp(1.3rem, 5vw, 1.7rem);
+    line-height: 1.2;
+    color: var(--red);
+}
+
+.close {
+    flex: 0 0 auto;
+    width: 44px;
+    padding: 0;
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-16px) rotate(-1deg);
+    }
+}

@@ -1,0 +1,466 @@
+/*
+ * The ship picture is 1086 x 891. Everything on it is placed in percentages of that
+ * picture, and type is sized in cqi (1% of the picture's width), so the whole scene
+ * scales as one drawing from a phone to a desktop.
+ */
+.voyage {
+    display: grid;
+}
+
+.scene {
+    position: relative;
+    container-type: inline-size;
+    aspect-ratio: 1086 / 891;
+}
+
+.ship {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+/* The flag, laid back over the spot it was lifted from, flying from its pole (left edge). */
+.flag {
+    position: absolute;
+    left: 54.236%;
+    top: 1.122%;
+    width: 13.536%;
+    height: 8.866%;
+    pointer-events: none;
+    user-select: none;
+    transform-origin: 0 45%;
+}
+
+.defs {
+    position: absolute;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .flag {
+        filter: url(#flag-ripple);
+        animation: flutter 2.2s ease-in-out infinite;
+    }
+}
+
+@keyframes flutter {
+    0%,
+    100% {
+        transform: none;
+    }
+
+    25% {
+        transform: scaleX(0.95) skewY(-3deg);
+    }
+
+    50% {
+        transform: scaleX(1.01) skewY(1.5deg);
+    }
+
+    75% {
+        transform: scaleX(0.97) skewY(-1.5deg) scaleY(1.03);
+    }
+}
+
+.empty {
+    position: absolute;
+    left: 32%;
+    right: 14%;
+    top: 28%;
+    margin: 0;
+    font-size: 3.6cqi;
+    text-align: center;
+}
+
+/*
+ * The sail, from the yard (top spar) to the boom (bottom spar): 644 x 414 of the picture,
+ * its foot high enough to clear the bowsprit.
+ */
+.rig {
+    position: absolute;
+    left: 29.282%;
+    top: 15.713%;
+    width: 59.300%;
+    height: 46.465%;
+    touch-action: pan-y;
+}
+
+.sail {
+    position: absolute;
+    inset: 0;
+}
+
+.rig ::deep .yard-spar {
+    position: absolute;
+    left: -7.453%;
+    top: -5.314%;
+    width: 114.907%;
+    height: 15.459%;
+}
+
+.boom {
+    position: absolute;
+    left: -3.416%;
+    top: 95.652%;
+    width: 104.969%;
+    height: 8.696%;
+}
+
+.boom ::deep .boom-spar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* The cloth gathered on the boom while it rolls up. */
+.bundle {
+    position: absolute;
+    left: 2.5%;
+    right: 2.5%;
+    bottom: 52%;
+    height: 0;
+    background: repeating-linear-gradient(180deg, #fff8e9 0 5px, #e8d6ae 5px 6.5px);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    opacity: 0;
+}
+
+.face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.8cqi;
+    width: 100%;
+    margin: 0;
+    padding: 10% 6.5% 10% 7%;
+    font: inherit;
+    color: var(--ink);
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+}
+
+.face:focus-visible {
+    outline-offset: -10px;
+}
+
+.front:enabled {
+    cursor: pointer;
+}
+
+.front:disabled {
+    cursor: progress;
+}
+
+/* "Q:" and "A:" start the line their text runs on. */
+.label {
+    font-size: 4.4cqi;
+    font-weight: 700;
+    line-height: 1;
+    color: #d0282b;
+}
+
+.text {
+    margin: 0;
+    font-size: 3.6cqi;
+    line-height: 1.3;
+}
+
+.text.long {
+    font-size: 3.05cqi;
+}
+
+.byline {
+    margin: 0;
+    font-size: max(11px, 2.3cqi);
+    line-height: 1.35;
+    color: var(--ink-soft);
+}
+
+/*
+ * The treasure chest: shut on the question (tap the sail), open on the answer (tap it).
+ * Both sit in the same box at the sail's bottom right, so flipping doesn't shift it.
+ */
+.chest {
+    position: absolute;
+    right: 5.5%;
+    bottom: 9%;
+    display: block;
+    width: 9cqi;
+    padding: 0.7cqi;
+}
+
+/* On the answer: the rating along the foot of the sail, level with the open chest. */
+.foot {
+    position: absolute;
+    left: 7%;
+    right: 5.5%;
+    bottom: 9%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2cqi;
+}
+
+.foot .chest {
+    position: static;
+}
+
+.face.back {
+    padding-bottom: 20%;
+}
+
+button.chest {
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.front .chest {
+    animation: nudge 5s ease-in-out 2s infinite;
+    transform-origin: 50% 90%;
+}
+
+.front:hover .chest,
+button.chest:hover:not(:disabled) {
+    animation: none;
+    transform: rotate(-8deg) scale(1.1);
+}
+
+@keyframes nudge {
+    0%,
+    86%,
+    100% {
+        transform: none;
+    }
+
+    89% {
+        transform: rotate(-9deg);
+    }
+
+    92% {
+        transform: rotate(8deg);
+    }
+
+    95% {
+        transform: rotate(-4deg);
+    }
+}
+
+/* Tap: the sail rolls up onto the boom, then drops again, the other side out. */
+.furling .sail {
+    animation: furl 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
+}
+
+.furling .boom {
+    animation: boom-up 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
+}
+
+
+.furling .bundle {
+    animation: bundle-grow 0.5s cubic-bezier(0.55, 0, 0.6, 1) forwards;
+}
+
+.unfurling .sail {
+    animation: unfurl 0.7s ease-out;
+}
+
+.unfurling .boom {
+    animation: boom-down 0.7s ease-out;
+}
+
+
+.unfurling .bundle {
+    animation: bundle-shrink 0.7s ease-out;
+}
+
+@keyframes furl {
+    from {
+        clip-path: inset(0 0 0 0);
+    }
+
+    to {
+        clip-path: inset(0 0 91% 0);
+    }
+}
+
+@keyframes unfurl {
+    from {
+        clip-path: inset(0 0 91% 0);
+    }
+
+    72%,
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes boom-up {
+    from {
+        top: 95.652%;
+    }
+
+    to {
+        top: 4.68%;
+    }
+}
+
+@keyframes boom-down {
+    from {
+        top: 4.68%;
+    }
+
+    72% {
+        top: 95.652%;
+    }
+
+    84% {
+        top: 93%;
+    }
+
+    to {
+        top: 95.652%;
+    }
+}
+
+@keyframes bundle-grow {
+    from {
+        height: 0;
+        opacity: 1;
+    }
+
+    to {
+        height: 62%;
+        opacity: 1;
+    }
+}
+
+@keyframes bundle-shrink {
+    from {
+        height: 62%;
+        opacity: 1;
+    }
+
+    72% {
+        height: 0;
+        opacity: 1;
+    }
+
+    to {
+        height: 0;
+        opacity: 0;
+    }
+}
+
+/* The cannons: pressed, each rolls back into its port; let go, it runs out again. */
+.cannon {
+    position: absolute;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cannon:disabled {
+    cursor: default;
+}
+
+.cannon:focus-visible {
+    outline-offset: 0;
+    border-radius: 10px;
+}
+
+.cannon.port {
+    left: 24.862%;
+    top: 76.431%;
+    width: 13.076%;
+    height: 10.101%;
+}
+
+.cannon.starboard {
+    left: 60.129%;
+    top: 77.104%;
+    width: 12.615%;
+    height: 9.428%;
+}
+
+/* What shows of each barrel: the hull side of the port, plus the port's opening. */
+.barrel {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+.port .barrel {
+    clip-path: polygon(0 0, 46.48% 0, 46.48% 21.11%, 97.18% 21.11%, 97.18% 95.56%, 46.48% 95.56%, 46.48% 100%, 0 100%);
+}
+
+.starboard .barrel {
+    clip-path: polygon(54.01% 0, 100% 0, 100% 100%, 54.01% 100%, 54.01% 94.05%, 2.92% 94.05%, 2.92% 16.67%, 54.01% 16.67%);
+}
+
+.barrel img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    -webkit-user-drag: none;
+    transition: transform 0.32s cubic-bezier(0.25, 1.7, 0.5, 1);
+}
+
+.port:active:not(:disabled) .barrel img,
+.port.pressed:not(:disabled) .barrel img {
+    transform: translateX(15.49%);
+    transition: transform 0.07s ease-in;
+}
+
+.starboard:active:not(:disabled) .barrel img,
+.starboard.pressed:not(:disabled) .barrel img {
+    transform: translateX(-16.06%);
+    transition: transform 0.07s ease-in;
+}
+
+/* "5 / 101", painted on the hull between the cannons. */
+.count {
+    position: absolute;
+    left: 49.17%;
+    top: 82.38%;
+    transform: translate(-50%, -50%);
+    font-size: 3.3cqi;
+    line-height: 1;
+    word-spacing: -0.2em; /* half the font's usual space either side of the slash */
+    white-space: nowrap;
+    color: #241810;
+    pointer-events: none;
+}
+
+/* On a phone the sail is small: give its words a bigger share of it. */
+@container (max-width: 520px) {
+    .face {
+        padding-top: 9%;
+        padding-bottom: 8%;
+        gap: 0.6cqi;
+    }
+
+    .label {
+        font-size: 4.6cqi;
+    }
+
+    .text {
+        font-size: 4.4cqi;
+    }
+
+    .text.long {
+        font-size: 3.8cqi;
+    }
+}

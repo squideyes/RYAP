@@ -1,0 +1,60 @@
+@* Every cookie the site sets, and why. Keep it in step with VoterCookies, SeenCookies, TellerCookies, antiforgery and the crew cookie. *@
+
+<div class="small-print">
+    <p>
+        The site uses a few cookies, each needed for something you do here, so it doesn't ask first. None of
+        them is for advertising, tracking or analytics, and none is shared with anyone else.
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Cookie</th>
+                    <th scope="col">What it's for</th>
+                    <th scope="col">How long</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>ryap-voter</code></td>
+                    <td>A random number, signed so it can't be forged, that lets the site remember your ratings and count one per browser.</td>
+                    <td>2 years</td>
+                </tr>
+                <tr>
+                    <td><code>ryap-seen</code></td>
+                    <td>Which jokes you've been shown, as a list of joke numbers, so your next visit starts with ones you haven't seen.</td>
+                    <td>1 year</td>
+                </tr>
+                <tr>
+                    <td><code>ryap-teller</code></td>
+                    <td>Set when you send a joke: your email, name and home port, encrypted, so the next joke starts filled in. "Scrub me from the log" on the joke form removes it.</td>
+                    <td>1 year</td>
+                </tr>
+                <tr>
+                    <td><code>.AspNetCore.Antiforgery.…</code></td>
+                    <td>Set where there's a form, so another site can't send it in your name.</td>
+                    <td>Until you close the browser</td>
+                </tr>
+                <tr>
+                    <td><code>ryap-crew</code></td>
+                    <td>Only for the crew: keeps a crew member signed in.</td>
+                    <td>Until the browser closes, or 12 hours without use</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p>
+        If you block cookies you can still read every joke; you just can't rate them, and every visit is shuffled afresh. Clearing them starts you
+        afresh as a new visitor. The <SheetLink Class="link-button" Href="privacy" OnOpen="() => OnOpen.InvokeAsync(Sheet.Privacy)">Privacy</SheetLink>
+        sheet says what's kept with a rating.
+    </p>
+
+    <p class="hint">Last updated 10 December 2026.</p>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<Sheet> OnOpen { get; set; }
+}

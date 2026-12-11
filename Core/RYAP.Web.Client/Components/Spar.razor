@@ -1,0 +1,62 @@
+@* A wooden spar, inked like the ship. Five robands tie the sail to each: on the yard (top)
+   they hold its head, on the boom (bottom) its foot. Each wraps the spar a few times and
+   loops through a brass grommet in the cloth. *@
+@if (Boom)
+{
+    <svg class="spar boom-spar" viewBox="0 0 676 36" aria-hidden="true" focusable="false">
+        <g class="inked">
+            <path class="wood" d="M10 9 Q338 3 666 9 Q674 18 666 28 Q338 34 10 28 Q2 18 10 9 Z" />
+            <path class="grain" d="M40 14 Q180 11 300 13 M380 22 Q520 25 640 21 M120 25 Q200 27 260 25" />
+            <path class="shine" d="M30 11.5 Q338 6.5 650 11.5" />
+            <path class="cap" d="M18 9.5 Q12 18 18 27.5 M658 9.5 Q664 18 658 27.5" />
+        </g>
+        @foreach (var x in BoomRobands)
+        {
+            <g class="rope" transform="translate(@x 0)">
+                <path class="rope-ink" d="@Wraps" /><path class="line" d="@Wraps" />
+                <path class="rope-ink" d="@LoopUp" /><path class="line" d="@LoopUp" />
+            </g>
+            <circle class="grommet-ink" cx="@(x + 4)" cy="-10" r="4.5" /><circle class="grommet" cx="@(x + 4)" cy="-10" r="4.5" />
+        }
+    </svg>
+}
+else
+{
+    <svg class="spar yard-spar" viewBox="0 0 740 64" aria-hidden="true" focusable="false">
+        <g class="inked">
+            <path class="wood" d="M10 10 Q370 1 730 10 Q739 22 730 34 Q370 43 10 34 Q1 22 10 10 Z" />
+            <path class="grain" d="M44 16 Q200 12 300 15 M420 28 Q560 31 700 26 M120 29 Q220 32 300 30 M470 14 Q600 12 690 15" />
+            <path class="shine" d="M30 13 Q370 5 712 13" />
+            <path class="cap" d="M20 10.5 Q13 22 20 33.5 M720 10.5 Q727 22 720 33.5" />
+            @* Where the yard crosses the mast: a lashing. *@
+            <path class="rope-ink" d="@MastLashing" /><path class="line" d="@MastLashing" />
+        </g>
+        @foreach (var x in YardRobands)
+        {
+            <g class="rope" transform="translate(@x 0)">
+                <path class="rope-ink" d="@YardWraps" /><path class="line" d="@YardWraps" />
+                <path class="rope-ink" d="@LoopDown" /><path class="line" d="@LoopDown" />
+            </g>
+            <circle class="grommet-ink" cx="@(x + 4)" cy="53" r="4.5" /><circle class="grommet" cx="@(x + 4)" cy="53" r="4.5" />
+        }
+    </svg>
+}
+
+@code {
+    // Both spars put their robands at the same, evenly spaced points along the sail, all
+    // clear of the lashing where the yard crosses the mast. On the yard the sail spans
+    // 48..692 (mast 275..311); on the boom, 22..666.
+    private static readonly double[] Along = [0.06, 0.28, 0.5, 0.72, 0.94];
+    private static readonly int[] YardRobands = [.. Along.Select(f => (int)Math.Round(48 + 644 * f))];
+    private static readonly int[] BoomRobands = [.. Along.Select(f => (int)Math.Round(22 + 644 * f))];
+
+    private const string YardWraps = "M-8 6 L0 38 M-1 6 L7 38 M6 6 L14 38";
+    private const string LoopDown = "M3 38 C1 46 -2 50 1 56 C4 60 9 58 9 52 C9 47 6 43 5 38";
+    private const string Wraps = "M-7 5 L-1 31 M0 5 L6 31 M7 5 L13 31";
+    private const string LoopUp = "M3 5 C1 -3 -2 -7 1 -13 C4 -17 9 -15 9 -9 C9 -4 6 0 5 5";
+    private const string MastLashing = "M275 4 L311 40 M311 4 L275 40 M279 2 L279 42 M307 2 L307 42";
+
+    /// <summary>The lower spar (boom) instead of the upper one (yard).</summary>
+    [Parameter]
+    public bool Boom { get; set; }
+}

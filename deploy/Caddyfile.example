@@ -1,0 +1,24 @@
+# The Caddy site for app-prod, in whatever form xriskbooks.com's site takes there.
+# Caddy gets and renews the certificates itself once DNS points both names at app-prod.
+
+ryouapirate.com {
+	encode zstd gzip
+
+	# The container is "web" in Compose project "ryap" (ryap-web-1 on network ryap_aspire),
+	# listening on 8080. Reach it the same way as xriskbooks.com's container.
+	reverse_proxy ryap-web-1:8080 {
+		# The site only answers its own names (AllowedHosts), so the health check names one.
+		health_uri /alive
+		health_headers {
+			Host ryouapirate.com
+		}
+		health_interval 30s
+
+		# A redeploy restarts the container: hold requests for a moment rather than fail them.
+		lb_try_duration 15s
+	}
+}
+
+www.ryouapirate.com {
+	redir https://ryouapirate.com{uri} permanent
+}

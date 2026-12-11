@@ -1,0 +1,86 @@
+@using System.Globalization
+@* Every joke in one list, for those who'd rather read than sail through them. The filters on top narrow
+   it by words (of the joke or its teller's name or home), rating and year; picking one unfurls it. *@
+<div class="all-jokes">
+    <div class="filter">
+        <label class="visually-hidden" for="joke-filter">Filter the jokes by words</label>
+        <input id="joke-filter" type="search" placeholder="Hunt by word, name or port" autocomplete="off"
+               spellcheck="false" @bind="words" @bind:event="oninput" />
+        <div class="choices">
+            <label class="visually-hidden" for="joke-rating">Rating</label>
+            <select id="joke-rating" @bind="rating">
+                <option value="">Any rating</option>
+                @for (var stars = RatingRules.MaxStars; stars >= 1; stars--)
+                {
+                    <option value="@stars">@(new string('★', stars))@(stars < RatingRules.MaxStars ? " and up" : "")</option>
+                }
+                <option value="@UnratedValue">Not rated yet</option>
+            </select>
+            <label class="visually-hidden" for="joke-year">Year added</label>
+            <select id="joke-year" @bind="year">
+                <option value="">Any year</option>
+                @foreach (var y in Years)
+                {
+                    <option value="@y">Added in @y</option>
+                }
+            </select>
+            <span class="shown" role="status">@ShownText</span>
+        </div>
+    </div>
+
+    @if (Shown.Count == 0)
+    {
+        <p class="none">No jokes match all that, matey. Try castin' a wider net?</p>
+    }
+    else
+    {
+        <ol class="list">
+            @foreach (var (joke, index) in Shown)
+            {
+                <li @key="joke.Id">
+                    <p class="q"><b>Q:</b> @joke.Question</p>
+                    <p class="a"><b>A:</b> @joke.Answer</p>
+                    <p class="meta">
+                        <span>&mdash; @joke.AuthorName, @joke.AuthorLocation</span>
+                        @if (joke.Rating.Count > 0)
+                        {
+                            <span class="score" title="Average rating">@joke.Rating.Average.ToString("0.0", CultureInfo.InvariantCulture) &#9733;</span>
+                        }
+                        <button type="button" class="unfurl" @onclick="() => OnPick.InvokeAsync(index)">Unfurl</button>
+                    </p>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    private const string UnratedValue = "unrated";
+
+    private string words = "";
+    private string rating = "";
+    private string year = "";
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Joke> Jokes { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<int> OnPick { get; set; }
+
+    // Each joke that passes the filter, with its place in the whole deck.
+    private List<(Joke Joke, int Index)> Shown =>
+        [.. Jokes.Select((joke, index) => (joke, index)).Where(x => Filter.Matches(x.joke))];
+
+    private JokeFilter Filter => new()
+    {
+        Words = words,
+        MinStars = int.TryParse(rating, CultureInfo.InvariantCulture, out var stars) ? stars : null,
+        Unrated = rating == UnratedValue,
+        Year = int.TryParse(year, CultureInfo.InvariantCulture, out var added) ? added : null
+    };
+
+    // The years jokes were added, newest first.
+    private IEnumerable<int> Years => Jokes.Select(j => j.AddedOn.Year).Distinct().OrderDescending();
+
+    private string ShownText => Filter.IsEmpty ? "" : $"{Shown.Count} / {Jokes.Count}";
+}

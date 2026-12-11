@@ -1,0 +1,29 @@
+/* Marie, drawn as a pirate captain, stands to the right of her story. */
+.portrait {
+    float: right;
+    width: clamp(110px, 26%, 200px);
+    margin: -6px 0 8px 16px;
+    shape-outside: margin-box;
+}
+
+.portrait img {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* The drawing's white paper takes on the sheet's colour. */
+    mix-blend-mode: multiply;
+    transition: transform 0.15s ease-out;
+    /* Pivot on the bottom-right corner: tilting left and growing up and left keeps her inside
+       the sheet, so the hover never spills past its edge and calls up a scrollbar. */
+    transform-origin: bottom right;
+}
+
+.portrait:hover img {
+    transform: rotate(-3deg) scale(1.03);
+}
+
+.signature {
+    margin: 0;
+    text-align: right;
+    font-weight: 700;
+}

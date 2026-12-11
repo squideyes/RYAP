@@ -1,0 +1,86 @@
+.lead {
+    margin-bottom: 16px;
+}
+
+.contribute ::deep form {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 10px 14px;
+    align-items: start;
+}
+
+.contribute ::deep form > label {
+    padding-top: 8px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.contribute ::deep form input {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy-alt);
+}
+
+.contribute ::deep form input::placeholder {
+    color: #a09380;
+}
+
+.website {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.actions {
+    grid-column: 1 / -1;
+    padding-top: 8px;
+    text-align: center;
+}
+
+.actions button:disabled {
+    cursor: progress;
+}
+
+.message {
+    margin: 14px 0 0;
+}
+
+.message.ok {
+    color: #2f6b35;
+}
+
+.message.error {
+    color: var(--red);
+}
+
+.small {
+    margin: 16px 0 0;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+@media (max-width: 560px) {
+    .contribute ::deep form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .contribute ::deep form > label {
+        padding-top: 8px;
+        text-align: left;
+    }
+}
+
+.remembered {
+    grid-column: 2;
+    margin: -4px 0 4px;
+    font-size: 0.95em;
+}

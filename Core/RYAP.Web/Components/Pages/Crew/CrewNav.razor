@@ -1,0 +1,31 @@
+@* The crew's menu: the jokes, the emails, and a way ashore. *@
+
+<nav class="crew-nav" aria-label="Crew">
+    <a href="crew" class="@Current("jokes")">Jokes</a>
+    <a href="crew/emails" class="@Current("emails")">Emails</a>
+    <a href="">The ship</a>
+    <span class="crew-who">Ahoy, @Name</span>
+    <EditForm Model="ashore" FormName="go-ashore" action="crew/logout" class="crew-ashore">
+        <button type="submit" class="link-button">Go ashore</button>
+    </EditForm>
+</nav>
+
+@code {
+    private readonly object ashore = new();
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? Auth { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Section { get; set; } = "";
+
+    private string Name { get; set; } = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = Auth is null ? null : (await Auth).User;
+        Name = user?.FindFirst(ClaimTypes.GivenName)?.Value ?? user?.Identity?.Name ?? "";
+    }
+
+    private string? Current(string section) => section == Section ? "current" : null;
+}

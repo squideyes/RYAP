@@ -1,0 +1,88 @@
+/*
+ * Placed at a muzzle (in % of the ship picture; type-free, sized in cqi). A quick flash,
+ * then five billows that swell, roll away from the ship, rise and thin out. --dir sends
+ * them left from the port cannon and right from the starboard one. Smoke.razor picks each
+ * billow's size, drift, spin, timing and delay at random, so no two shots look alike.
+ */
+.smoke {
+    position: absolute;
+    top: 81%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.smoke.port {
+    --dir: -1;
+    left: 25.6%;
+}
+
+.smoke.starboard {
+    --dir: 1;
+    left: 72.6%;
+}
+
+.flash {
+    position: absolute;
+    left: calc(var(--dir) * 1.5cqi);
+    top: 0;
+    width: var(--size, 9cqi);
+    aspect-ratio: 1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 1 L24 13 L36 7 L29 18 L39 22 L27 25 L32 37 L21 29 L13 39 L14 27 L2 29 L11 20 L3 10 L15 13 Z' fill='%23f6a531' stroke='%231d1d1b' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M20 9 L23 16 L30 14 L26 20 L31 24 L24 24 L24 31 L19 26 L14 31 L15 24 L9 22 L15 19 L11 13 L17 15 Z' fill='%23ffe36b'/%3E%3C/svg%3E") center / contain no-repeat;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+    animation: flash 0.24s ease-out forwards;
+}
+
+.cloud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--w);
+    aspect-ratio: 60 / 44;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'%3E%3Cg fill='%23f7f2e6' stroke='%231d1d1b' stroke-width='2.4'%3E%3Ccircle cx='18' cy='26' r='12'/%3E%3Ccircle cx='32' cy='16' r='13'/%3E%3Ccircle cx='45' cy='27' r='11'/%3E%3Ccircle cx='30' cy='32' r='9'/%3E%3C/g%3E%3Cg fill='%23f7f2e6'%3E%3Ccircle cx='18' cy='26' r='10.8'/%3E%3Ccircle cx='32' cy='16' r='11.8'/%3E%3Ccircle cx='45' cy='27' r='9.8'/%3E%3Ccircle cx='30' cy='32' r='7.8'/%3E%3C/g%3E%3Cpath d='M10 31 Q20 38 31 36 Q44 37 52 31' fill='none' stroke='%23cfc6b4' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='12' r='3' fill='%23ffffff'/%3E%3C/svg%3E") center / contain no-repeat;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.1);
+    animation: billow var(--t) cubic-bezier(0.15, 0.75, 0.3, 1) var(--d) forwards;
+}
+
+
+@keyframes flash {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.3) rotate(var(--spin, 0deg));
+    }
+
+    45% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.15) rotate(calc(var(--spin, 0deg) + 12deg));
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1.3) rotate(calc(var(--spin, 0deg) + 20deg));
+    }
+}
+
+@keyframes billow {
+    0% {
+        opacity: 1;
+        filter: brightness(0.72);
+        transform: translate(-50%, -50%) scale(0.1);
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    55% {
+        opacity: 0.85;
+        filter: brightness(1);
+    }
+
+    100% {
+        opacity: 0;
+        filter: brightness(1.05);
+        transform: translate(calc(-50% + var(--dir) * var(--dx)), calc(-50% + var(--dy))) scale(var(--s)) rotate(calc(var(--dir) * var(--r)));
+    }
+}

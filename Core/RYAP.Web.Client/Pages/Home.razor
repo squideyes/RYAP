@@ -1,0 +1,196 @@
+@page "/"
+@page "/about"
+@page "/contribute"
+@page "/jokes"
+@page "/support"
+@page "/contact"
+@page "/privacy"
+@page "/cookies"
+@page "/terms"
+@page "/help"
+@page "/crew-help"
+@rendermode InteractiveWebAssembly
+@inject IJokeService JokeService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<PageTitle>@PageTitle</PageTitle>
+
+@switch (modal)
+{
+    case Sheet.About:
+        <Modal Title="How this ship set sail" Wide="true" OnClose="Close">
+            <AboutStory OnContribute="() => Open(Sheet.Contribute)" />
+        </Modal>
+        break;
+
+    case Sheet.Contribute:
+        <Modal Title="Give us a joke, ya scurvy dog!" OnClose="Close">
+            <ContributeForm />
+        </Modal>
+        break;
+
+    case Sheet.AllJokes when Jokes is not null:
+        <Modal Title="@($"All {Jokes.Count} jokes")" Fills="true" OnClose="Close">
+            <AllJokes Jokes="Jokes" OnPick="Unfurl" />
+        </Modal>
+        break;
+
+    case Sheet.Support:
+        <Modal Title="Need a hand, matey?" OnClose="Close">
+            <SupportSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Contact:
+        <Modal Title="Send a message in a bottle" OnClose="Close">
+            <ContactSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Privacy:
+        <Modal Title="What we keep in the hold" OnClose="Close">
+            <PrivacySheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Cookies:
+        <Modal Title="Cookies (not the ship's biscuits)" OnClose="Close">
+            <CookiesSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.Terms:
+        <Modal Title="The ship's articles" OnClose="Close">
+            <TermsSheet />
+        </Modal>
+        break;
+
+    case Sheet.Help:
+        <Modal Title="How to sail this ship" OnClose="Close">
+            <HelpSheet OnOpen="Open" />
+        </Modal>
+        break;
+
+    case Sheet.CrewHelp:
+        <Modal Title="The crew's handbook" OnClose="Close">
+            <CrewHelpSheet />
+        </Modal>
+        break;
+}
+
+<div class="stage" inert="@(modal != Sheet.None)">
+    <header class="masthead">
+        <h1 class="title">
+            <img src="images/title.webp" width="757" height="140" alt="R-you a pirate?" />
+        </h1>
+        <p class="tagline">Unfurl a joke, have a laugh, rate it, then pass it on.</p>
+        <nav class="actions" aria-label="More">
+            <SheetLink Class="sketch-button go" Href="contribute" OnOpen="() => Open(Sheet.Contribute)">✎ Add yer joke</SheetLink>
+            <SheetLink Class="sketch-button" Href="about" OnOpen="() => Open(Sheet.About)">Who be we?</SheetLink>
+        </nav>
+    </header>
+
+    <section class="jokes" aria-label="The jokes">
+        @if (Jokes is null || MyRatings is null)
+        {
+            <p class="loading">Hoisting the jokes&hellip;</p>
+        }
+        else
+        {
+            <JokeDeck Jokes="Jokes" MyRatings="MyRatings" @bind-Index="index" />
+            <p class="see-all">
+                <SheetLink Class="link-button" Href="jokes" OnOpen="() => Open(Sheet.AllJokes)">See 'em all in a list</SheetLink>
+            </p>
+        }
+    </section>
+
+    <section class="story" aria-label="How it started">
+        <p>
+            While visiting my family at Christmas, my six year-old nephew, Parker, asked me
+            "<b>How does a pirate go on vacation?</b>"
+        </p>
+        <p>
+            I had no idea, of course, but I was delighted to learn he did so "<b>In an R-V!</b>"
+            Needless to say, we laughed ourselves silly, scowling like the scurvy scalliwags we
+            were while stretching our "R-'s" in true pirate fashion. "Shiver me timbers, matey."
+            AARRRRRRGH!
+        </p>
+        <p class="signature">&mdash; Marie</p>
+    </section>
+</div>
+
+@code {
+    private Sheet modal;
+    private int index;
+
+    // Shuffled once on the server while prerendering, then handed to the WebAssembly
+    // runtime so the order doesn't change (or get fetched twice) when it takes over.
+    [PersistentState]
+    public List<Joke>? Jokes { get; set; }
+
+    [PersistentState]
+    public Dictionary<int, int>? MyRatings { get; set; }
+
+    private string PageTitle => modal switch
+    {
+        Sheet.About => "About - R-You A Pirate",
+        Sheet.Contribute => "Contribute - R-You A Pirate",
+        Sheet.AllJokes => "All the jokes - R-You A Pirate",
+        Sheet.Support => "Support - R-You A Pirate",
+        Sheet.Contact => "Contact - R-You A Pirate",
+        Sheet.Privacy => "Privacy - R-You A Pirate",
+        Sheet.Cookies => "Cookies - R-You A Pirate",
+        Sheet.Terms => "Terms - R-You A Pirate",
+        Sheet.Help => "Help - R-You A Pirate",
+        Sheet.CrewHelp => "Crew help - R-You A Pirate",
+        _ => "R-You A Pirate"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // /about, /contribute, /privacy and the rest are this page with that sheet already open.
+        modal = SheetAt(Navigation.Uri);
+
+        // The footer's links are plain links in the layout: when one lands back on this page,
+        // open its sheet over the deck.
+        Navigation.LocationChanged += OnLocationChanged;
+
+        Jokes ??= [.. await JokeService.GetShuffledJokesAsync(CancellationToken.None)];
+        MyRatings ??= new(await JokeService.GetMyRatingsAsync(CancellationToken.None));
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (SheetAt(e.Location) is not Sheet.None and var sheet)
+            _ = InvokeAsync(() => { modal = sheet; StateHasChanged(); });
+    }
+
+    private Sheet SheetAt(string uri) =>
+        Navigation.ToBaseRelativePath(uri).Split('?', '#')[0].TrimEnd('/').ToLowerInvariant() switch
+        {
+            "about" => Sheet.About,
+            "contribute" => Sheet.Contribute,
+            "jokes" => Sheet.AllJokes,
+            "support" => Sheet.Support,
+            "contact" => Sheet.Contact,
+            "privacy" => Sheet.Privacy,
+            "cookies" => Sheet.Cookies,
+            "terms" => Sheet.Terms,
+            "help" => Sheet.Help,
+            "crew-help" => Sheet.CrewHelp,
+            _ => Sheet.None
+        };
+
+    private void Open(Sheet sheet) => modal = sheet;
+
+    private void Close() => modal = Sheet.None;
+
+    private void Unfurl(int position)
+    {
+        index = position;
+        modal = Sheet.None;
+    }
+}

@@ -1,0 +1,51 @@
+@using System.Globalization
+@* A cannon's shot: a flash at the muzzle, then billows of smoke rolling away and fading.
+   Each shot is a new instance (keyed by the caller), so the animation plays afresh, and
+   each rolls its own dice: how many billows, how big, where they drift and how fast. *@
+<span class="smoke @(Starboard ? "starboard" : "port")" aria-hidden="true">
+    <span class="flash" style="--spin: @Css(spin)deg; --size: @Css(flash)cqi"></span>
+    @foreach (var cloud in clouds)
+    {
+        <span class="cloud" style="@cloud"></span>
+    }
+</span>
+
+@code {
+    private readonly List<string> clouds = [];
+    private double spin;
+    private double flash;
+
+    /// <summary>The right-hand (next) cannon rather than the left-hand (previous) one.</summary>
+    [Parameter]
+    public bool Starboard { get; set; }
+
+    protected override void OnInitialized()
+    {
+        var dice = Random.Shared;
+
+        spin = Between(dice, -25, 25);
+        flash = Between(dice, 7.5, 10.5);
+
+        // The first billow is always a big one right at the muzzle; the rest scatter.
+        var count = dice.Next(4, 8);
+
+        for (var i = 0; i < count; i++)
+        {
+            var near = i == 0;
+            var width = near ? Between(dice, 8.5, 10.5) : Between(dice, 3.5, 8.5);
+            var dx = near ? Between(dice, 3, 6) : Between(dice, 4, 17);
+            var dy = near ? Between(dice, -2, 0.5) : Between(dice, -12, 1.5);
+            var scale = Between(dice, 1.15, 1.9);
+            var turn = Between(dice, -35, 35);
+            var time = Between(dice, 1.0, 1.8);
+            var delay = near ? Between(dice, 0, 0.04) : Between(dice, 0.03, 0.3);
+
+            clouds.Add($"--w: {Css(width)}cqi; --dx: {Css(dx)}cqi; --dy: {Css(dy)}cqi; --s: {Css(scale)}; " +
+                $"--r: {Css(turn)}deg; --t: {Css(time)}s; --d: {Css(delay)}s");
+        }
+    }
+
+    private static double Between(Random dice, double low, double high) => low + dice.NextDouble() * (high - low);
+
+    private static string Css(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

@@ -1,0 +1,582 @@
+/*
+ * Hand-drawn, to match Marie's marker-and-pencil captain: cream paper, black ink,
+ * wobbly outlines (the "sketchy" radii and the #rough SVG filter in MainLayout).
+ */
+:root {
+    --ink: #1d1d1b;
+    --ink-soft: #5a4d3c;
+    --paper: #fffdf5;
+    --page: #fdedcb;
+    --red: #b8262c;
+    --red-dark: #8a1a1f;
+    --gold: #eab83d;
+    --wood: #a7693a;
+    --wood-light: #c58a55;
+    --wood-dark: #5e3818;
+    --chalk: #fff6df;
+    --hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", "Comic Neue", ui-rounded, sans-serif;
+    --sketchy: 255px 15px 225px 15px / 15px 225px 15px 255px;
+    --sketchy-alt: 15px 255px 15px 225px / 225px 15px 255px 15px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--hand);
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--page);
+}
+
+/* A modal is open: keep the page behind it still. */
+body:has(.modal-backdrop) {
+    overflow: hidden;
+}
+
+a {
+    color: var(--red);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+a:hover {
+    color: var(--red-dark);
+}
+
+:focus-visible {
+    outline: 3px dashed var(--red);
+    outline-offset: 3px;
+}
+
+h1:focus,
+h2:focus,
+[tabindex="-1"]:focus {
+    outline: none;
+}
+
+p {
+    margin: 0 0 0.75em;
+}
+
+.container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 12px 0;
+}
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* A button drawn with a marker. */
+.sketch-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4em;
+    min-height: 44px;
+    padding: 0.3em 1em;
+    font: inherit;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: var(--sketchy);
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+
+.sketch-button:hover:not(:disabled) {
+    color: var(--ink);
+    transform: translate(-1px, -1px) rotate(-1deg);
+    box-shadow: 4px 4px 0 var(--ink);
+}
+
+.sketch-button:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+}
+
+.sketch-button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.sketch-button.go {
+    background: var(--gold);
+}
+
+.sketch-button.stop {
+    background: #f3c9c4;
+}
+
+/* Plain pages (not found, errors, moderation) on a sheet of paper. */
+.paper-page {
+    max-width: 640px;
+    margin: 24px auto;
+    padding: 24px clamp(16px, 5vw, 32px);
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    border-radius: var(--sketchy-alt);
+    box-shadow: 6px 6px 0 rgba(29, 29, 27, 0.25);
+}
+
+.paper-page h1 {
+    margin-top: 0;
+    font-size: 1.8rem;
+    color: var(--red);
+}
+
+.moderated-joke {
+    margin: 0 0 1em;
+    padding: 12px 16px;
+    font-size: 1.15rem;
+    background: #fff8e3;
+    border-left: 4px solid var(--gold);
+}
+
+.byline {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+}
+
+.validation-message {
+    color: var(--red);
+    font-size: 0.9rem;
+}
+
+.invalid {
+    border-color: var(--red) !important;
+}
+
+.blazor-error-boundary {
+    padding: 1rem;
+    color: white;
+    background: #b32121;
+}
+
+.blazor-error-boundary::after {
+    content: "An error has occurred.";
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* A button that reads as a link. */
+.link-button {
+    display: inline;
+    padding: 0;
+    font: inherit;
+    color: var(--red);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    color: var(--red-dark);
+}
+
+/* Crew quarters: where the crew signs in to edit, approve and reject jokes, and word the emails. */
+.paper-page.crew-page {
+    max-width: 760px;
+}
+
+.crew-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em 1.1em;
+    margin: -6px 0 18px;
+    padding-bottom: 10px;
+    border-bottom: 2px dashed rgba(29, 29, 27, 0.3);
+}
+
+.crew-nav a {
+    text-decoration: none;
+}
+
+.crew-nav a.current,
+.crew-tabs .current {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-decoration-thickness: 4px;
+}
+
+.crew-who {
+    margin-left: auto;
+    color: var(--ink-soft);
+}
+
+.crew-ashore {
+    display: inline;
+}
+
+.crew-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em 1.2em;
+    margin-bottom: 14px;
+}
+
+.crew-tabs a,
+.crew-tabs button {
+    text-decoration: none;
+}
+
+/* The jokes filter: words on one line; rating, year and the button on the next. */
+.crew-filter {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.crew-filter .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.crew-filter input,
+.crew-filter select {
+    min-width: 0;
+    font: inherit;
+    color: var(--ink);
+    background: #fffaf0;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy);
+}
+
+.crew-filter input {
+    padding: 6px 12px;
+}
+
+.crew-filter select {
+    padding: 3px 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.crew-filter .shown {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.crew-joke .score {
+    font-weight: 700;
+    color: #9a6c00;
+}
+
+/* Says the wording on screen differs from what's stowed. */
+.email-tabs .unstowed {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--red);
+}
+
+.crew-jokes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.crew-joke {
+    display: grid;
+    gap: 2px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    color: var(--ink);
+    text-decoration: none;
+    background: #fff8e3;
+    border: 2px solid transparent;
+    border-left: 4px solid var(--gold);
+}
+
+.crew-joke:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+.crew-empty {
+    color: var(--ink-soft);
+}
+
+.crew-status {
+    display: inline-block;
+    margin-left: 0.4em;
+    padding: 0 0.5em;
+    font-size: 0.95rem;
+    color: var(--ink);
+    vertical-align: middle;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy);
+}
+
+.crew-status.waiting {
+    background: var(--chalk);
+}
+
+.crew-status.approved {
+    background: var(--gold);
+}
+
+.crew-status.rejected {
+    background: #f3c9c4;
+}
+
+.crew-message {
+    padding: 8px 12px;
+    border: 2px solid var(--ink);
+    border-radius: var(--sketchy-alt);
+}
+
+.crew-message.good {
+    background: #e4efcf;
+}
+
+.crew-message.bad {
+    background: #f3c9c4;
+}
+
+.crew-form .field,
+.crew-login .field,
+.site-form .field {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 14px;
+}
+
+/* Hidden means hidden, even where a rule above lays the element out (the email editor's other tabs). */
+.crew-form [hidden] {
+    display: none;
+}
+
+.crew-form label,
+.crew-login label,
+.site-form label {
+    font-weight: 700;
+}
+
+.crew-login form {
+    margin-bottom: 18px;
+}
+
+.crew-form input:not([type="checkbox"]),
+.crew-form textarea,
+.crew-login input,
+.site-form input,
+.site-form textarea {
+    width: 100%;
+    padding: 8px 10px;
+    font: inherit;
+    font-family: Georgia, serif;
+    color: var(--ink);
+    background: #fffef9;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+}
+
+.crew-form textarea,
+.site-form textarea {
+    resize: vertical;
+}
+
+.field-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
+}
+
+@media (max-width: 560px) {
+    .field-pair {
+        grid-template-columns: 1fr;
+    }
+
+    .crew-who {
+        margin-left: 0;
+    }
+}
+
+.crew-form .check {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+}
+
+.crew-form .check input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--red);
+}
+
+.crew-form .check label {
+    font-weight: 400;
+}
+
+.hint {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+}
+
+.crew-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 6px 0 18px;
+}
+
+.crew-emails {
+    padding-left: 1.2em;
+}
+
+.crew-emails li {
+    margin-bottom: 8px;
+}
+
+.crew-emails .byline {
+    display: block;
+}
+
+.crew-placeholders {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 14px;
+}
+
+.crew-placeholders dd {
+    margin: 0;
+}
+
+.crew-preview {
+    padding: 14px 18px;
+    background: white;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+}
+
+.crew-preview-subject {
+    padding-bottom: 8px;
+    font-family: Georgia, serif;
+    border-bottom: 1px solid #ddd;
+}
+
+.paper-page h2 {
+    margin: 1.2em 0 0.4em;
+    font-size: 1.3rem;
+}
+
+/* A password box with a Show/Hide button tucked inside its right end. */
+.password-box {
+    position: relative;
+    display: block;
+}
+
+.crew-login .password-box input {
+    padding-right: 4.5em;
+}
+
+.password-box .reveal {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    padding: 3px 10px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--gold);
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.password-box .reveal:hover {
+    background: #f6d77a;
+}
+
+/* Support, Contact, Privacy, Cookies, Terms: the small print, still on paper. */
+.small-print ul {
+    padding-left: 1.2em;
+}
+
+.small-print li {
+    margin-bottom: 6px;
+}
+
+.small-print h3 {
+    margin: 1.1em 0 0.3em;
+    font-size: 1.1rem;
+    color: var(--red);
+}
+
+.small-print > :first-child {
+    margin-top: 0;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+.small-print table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.small-print th,
+.small-print td {
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #d8cfb8;
+}
+
+.small-print th {
+    border-bottom: 2px solid var(--ink);
+}
+
+.small-print code {
+    white-space: nowrap;
+}
+
+/* The honeypot: off-screen for people, still there for bots that fill in every field. */
+.site-form .website {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}

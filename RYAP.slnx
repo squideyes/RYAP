@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/Aspire/">
+    <Project Path="Aspire/AppHost/RYAP.AppHost.csproj" />
+    <Project Path="Aspire/ServiceDefaults/RYAP.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/Core/">
+    <Project Path="Core/RYAP.Core/RYAP.Core.csproj" />
+    <Project Path="Core/RYAP.Data/RYAP.Data.csproj" />
+    <Project Path="Core/RYAP.Web.Client/RYAP.Web.Client.csproj" />
+    <Project Path="Core/RYAP.Web/RYAP.Web.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="nuget.config" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/RYAP.IntegrationTests/RYAP.IntegrationTests.csproj" />
+    <Project Path="Tests/RYAP.UnitTests/RYAP.UnitTests.csproj" />
+  </Folder>
+</Solution>

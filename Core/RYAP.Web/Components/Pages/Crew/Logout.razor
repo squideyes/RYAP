@@ -1,0 +1,24 @@
+@page "/crew/logout"
+@inject NavigationManager Navigation
+
+<PageTitle>Go ashore - R-You A Pirate</PageTitle>
+
+<div class="paper-page">
+    <h1>Going ashore?</h1>
+    <EditForm Model="ashore" FormName="go-ashore" OnSubmit="GoAshoreAsync">
+        <button type="submit" class="sketch-button">Go ashore</button>
+    </EditForm>
+</div>
+
+@code {
+    private readonly object ashore = new();
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private async Task GoAshoreAsync()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        Navigation.NavigateTo("");
+    }
+}

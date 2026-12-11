@@ -1,0 +1,96 @@
+@page "/crew/emails/{Kind}"
+@attribute [Authorize]
+@inject IEmailTemplateStore Templates
+
+<PageTitle>@Title - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page crew-page">
+    <CrewNav Section="emails" />
+
+    @if (kind is not { } k)
+    {
+        <h1>No such bottle aboard.</h1>
+        <p><a href="crew/emails">Haul 'er back to the bottles</a></p>
+    }
+    else
+    {
+        <h1>@EmailTemplates.Describe(k)</h1>
+
+        @if (message is not null)
+        {
+            <p class="crew-message good" role="status">@message</p>
+        }
+
+        @* The tabs are submit buttons, so whatever's been typed rides along to the next tab unsaved. *@
+        <EditForm Model="Form" FormName="email" OnSubmit="SubmitAsync" class="crew-form">
+            <DataAnnotationsValidator />
+            <input type="hidden" name="Form.Tab" value="@tab" />
+
+            <div class="field">
+                <label for="subject">Subject</label>
+                <InputText id="subject" @bind-Value="Form!.Subject" />
+                <ValidationMessage For="() => Form!.Subject" />
+            </div>
+
+            <nav class="crew-tabs email-tabs" aria-label="Views of the message">
+                @foreach (var (view, label) in Views)
+                {
+                    <button type="submit" name="Form.Go" value="@view" class="link-button @(view == tab ? "current" : null)"
+                            aria-current="@(view == tab ? "true" : null)">@label</button>
+                }
+                @if (Unstowed)
+                {
+                    <span class="unstowed">Not stowed yet</span>
+                }
+            </nav>
+
+            <div class="field" hidden="@(tab != MarkdownView)">
+                <label for="body" class="visually-hidden">Message, in Markdown</label>
+                <InputTextArea id="body" rows="16" spellcheck="true" @bind-Value="Form!.Body" />
+                <ValidationMessage For="() => Form!.Body" />
+                <p class="hint">
+                    A blank line starts a new paragraph and a single one breaks the line. <code>**bold**</code>,
+                    <code>*slanted*</code>, <code>[words]({{SiteUrl}})</code> and <code>- lists</code> all work, and
+                    web addresses become links on their own.
+                </p>
+            </div>
+
+            @if (tab == FormattedView)
+            {
+                <p class="hint">With a made-up joke. Stow it to keep it.</p>
+                <div class="crew-preview">
+                    <p class="crew-preview-subject"><b>Subject:</b> @preview!.Subject</p>
+                    @((MarkupString)preview.Html)
+                </div>
+            }
+            else if (tab == PlaceholdersView)
+            {
+                <p class="hint">
+                    Write one as <code>{{AuthorName}}</code> and it fills in fer each email. Put an address
+                    behind words with <code>[Come aboard]({{SiteUrl}})</code>.
+                </p>
+                <dl class="crew-placeholders">
+                    @foreach (var (name, meaning) in EmailTemplates.Placeholders(k))
+                    {
+                        <dt><code>{{@name}}</code></dt>
+                        <dd>@meaning</dd>
+                    }
+                </dl>
+            }
+
+            <div class="crew-actions">
+                <button type="submit" name="Form.Action" value="@SaveAction" class="sketch-button go">Stow it</button>
+                @if (custom)
+                {
+                    <button type="submit" name="Form.Action" value="@ResetAction" class="sketch-button">Belay me changes</button>
+                }
+            </div>
+        </EditForm>
+
+        <p><a href="crew/emails">Haul 'er back to the bottles</a></p>
+    }
+</div>

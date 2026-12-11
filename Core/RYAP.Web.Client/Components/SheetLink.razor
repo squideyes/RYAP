@@ -1,0 +1,27 @@
+@*
+    Opens one of the home page's sheets. Until the page is interactive it's a plain link to
+    that sheet's address (/about etc.), which works without the app; once interactive it's a
+    button, so opening the sheet never goes back to the server.
+*@
+@if (RendererInfo.IsInteractive)
+{
+    <button type="button" class="@Class" @onclick="OnOpen">@ChildContent</button>
+}
+else
+{
+    <a class="@Class" href="@Href">@ChildContent</a>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+}

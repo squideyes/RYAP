@@ -1,0 +1,30 @@
+# The template for /srv/ryap/docker-compose.override.yaml on app-prod.
+#
+# Deploys replace /srv/ryap/docker-compose.yaml but never this file, so it holds what the
+# repo mustn't: the crew roster and the keys. Fill in the <...> values, save it as
+# /srv/ryap/docker-compose.override.yaml (readable by the deploy user only: chmod 600),
+# and never commit the filled-in copy. Compose reads "$" as a variable: write a literal
+# one as "$$".
+services:
+  web:
+    environment:
+      # The crew: they sign in with these addresses, and new jokes and Contact messages go
+      # to them. Make each hash with:
+      #   docker compose -p ryap exec web dotnet RYAP.Web.dll crew hash
+      # (type the password, then Enter). Each crew member can do this for their own password.
+      Crew__Members__0__UserName: "<Marie's email address>"
+      Crew__Members__0__DisplayName: "Marie"
+      Crew__Members__0__PasswordHash: "<hash>"
+      Crew__Members__1__UserName: "<Louis's email address>"
+      Crew__Members__1__DisplayName: "Louis"
+      Crew__Members__1__PasswordHash: "<hash>"
+
+      # Email: a Resend key that can only send, and only from ryouapirate.com.
+      # From and SiteUrl are already in appsettings.json.
+      Notifications__ResendApiKey: "<re_...>"
+
+      # Nightly backups: the ryap Spaces bucket (NYC3) and a key for that bucket alone.
+      Backups__ServiceUrl: "https://nyc3.digitaloceanspaces.com"
+      Backups__Bucket: "<bucket>"
+      Backups__AccessKey: "<access key>"
+      Backups__SecretKey: "<secret key>"

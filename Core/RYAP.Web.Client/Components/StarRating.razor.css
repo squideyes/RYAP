@@ -1,0 +1,93 @@
+/* Sized in cqi: it sits on the sail, which scales with the ship picture. */
+.rating {
+    display: grid;
+    gap: 0.2cqi;
+}
+
+.choices {
+    display: flex;
+    align-items: center;
+    gap: 0.3cqi;
+}
+
+.stars {
+    display: flex;
+}
+
+.choice {
+    display: grid;
+    place-items: center;
+    width: 6.2cqi;
+    height: 6.2cqi;
+    padding: 0.6cqi;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.1s ease-out;
+}
+
+.choice:disabled {
+    cursor: progress;
+}
+
+.choice:hover:not(:disabled) {
+    transform: scale(1.15) rotate(-6deg);
+}
+
+svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.blank {
+    fill: var(--paper);
+}
+
+.gold {
+    fill: var(--gold);
+}
+
+.outline {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+/* Your vote: a red outline. Hovering previews a new one the same way. */
+.star.mine .outline,
+.stars:hover .star:not(:disabled) .outline {
+    stroke: var(--red);
+    stroke-width: 3.4;
+}
+
+.stars .star:hover ~ .star .outline {
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.skull .bone {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.skull .hole {
+    fill: var(--ink);
+}
+
+.skull .teeth {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+.skull.mine .bone,
+.skull:hover:not(:disabled) .bone {
+    fill: #f3c9c4;
+    stroke: var(--red);
+    stroke-width: 3;
+}
+

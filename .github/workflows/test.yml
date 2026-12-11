@@ -1,0 +1,19 @@
+name: test
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build RYAP.slnx --configuration Release
+      - name: Test
+        run: dotnet test --solution RYAP.slnx --configuration Release --no-build

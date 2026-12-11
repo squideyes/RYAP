@@ -1,0 +1,62 @@
+@* The sail's cloth: cream canvas with pencil shading toward the edges and three battens; its sides
+   flapping in the wind. With reduced motion the still copy shows instead. *@
+<svg class="cloth" viewBox="0 0 644 432" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs>
+        <pattern id="sail-hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+            <path d="M0 4 H14 M0 10 H9" />
+        </pattern>
+        <radialGradient id="sail-edge-fade" cx="50%" cy="48%" r="62%">
+            <stop offset="55%" stop-color="black" />
+            <stop offset="100%" stop-color="white" />
+        </radialGradient>
+        <mask id="sail-edges" maskContentUnits="objectBoundingBox">
+            <rect width="1" height="1" fill="url(#sail-edge-fade)" />
+        </mask>
+    </defs>
+
+    <g class="live">
+        <path class="canvas" d="@Shapes[0]">
+            <animate attributeName="d" dur="3.4s" repeatCount="indefinite" calcMode="spline"
+                     keyTimes="0;0.33;0.66;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
+                     values="@string.Join(';', Shapes[0], Shapes[1], Shapes[2], Shapes[0])" />
+        </path>
+        <path class="shading" d="@Shapes[0]" mask="url(#sail-edges)">
+            <animate attributeName="d" dur="3.4s" repeatCount="indefinite" calcMode="spline"
+                     keyTimes="0;0.33;0.66;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
+                     values="@string.Join(';', Shapes[0], Shapes[1], Shapes[2], Shapes[0])" />
+        </path>
+        <path class="fold" d="@Folds[0]">
+            <animate attributeName="d" dur="3.4s" repeatCount="indefinite" calcMode="spline"
+                     keyTimes="0;0.33;0.66;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1"
+                     values="@string.Join(';', Folds[0], Folds[1], Folds[2], Folds[0])" />
+        </path>
+    </g>
+
+    <g class="still">
+        <path class="canvas" d="@Shapes[0]" />
+        <path class="shading" d="@Shapes[0]" mask="url(#sail-edges)" />
+        <path class="fold" d="@Folds[0]" />
+    </g>
+
+    @* Battens: stiff strips sewn across the cloth. *@
+    <path class="batten" d="M16 108 H628 M16 216 H628 M16 324 H628" />
+    <path class="batten-edge" d="M16 111.5 H628 M16 219.5 H628 M16 327.5 H628" />
+</svg>
+
+@code {
+    // Three poses of the cloth. The head and foot stay on their spars; the sides and the
+    // scallops between the robands move. Every pose has the same commands, so they morph.
+    private static readonly string[] Shapes =
+    [
+        "M6 4 Q90 14 154 4 Q262 14 360 4 Q484 14 594 4 L640 4 C652 140 628 300 640 428 L6 428 C-6 300 16 140 6 4 Z",
+        "M6 4 Q90 18 154 4 Q262 18 360 4 Q484 18 594 4 L640 4 C664 150 644 290 646 428 L4 428 C-14 290 8 150 6 4 Z",
+        "M6 4 Q90 10 154 4 Q262 10 360 4 Q484 10 594 4 L640 4 C628 130 622 310 636 428 L8 428 C4 280 24 160 6 4 Z"
+    ];
+
+    private static readonly string[] Folds =
+    [
+        "M70 40 C120 160 110 300 76 400 M574 40 C530 170 548 300 586 400 M330 60 C340 180 320 300 334 380",
+        "M64 40 C130 170 118 290 70 400 M580 40 C520 160 540 310 592 400 M326 60 C350 170 312 310 330 380",
+        "M76 40 C112 150 100 310 82 400 M568 40 C540 180 556 290 580 400 M334 60 C332 190 328 290 338 380"
+    ];
+}

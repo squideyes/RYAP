@@ -1,0 +1,90 @@
+/* Laid out like the drawing: the bubble, the buttons, then the ship under sail. */
+.masthead {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding-top: 4px;
+    text-align: center;
+}
+
+.title {
+    width: min(100%, 560px);
+    margin: 0;
+    line-height: 0;
+}
+
+.title img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.tagline {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--ink);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px 40px;
+    margin-top: 8px;
+}
+
+.actions ::deep .sketch-button {
+    min-width: 7em;
+    font-weight: 400;
+    font-size: 1.15rem;
+    border-radius: 3px 5px 2px 6px;
+    box-shadow: none;
+}
+
+.jokes {
+    margin-top: 4px;
+}
+
+.loading {
+    margin: 120px 0;
+    text-align: center;
+}
+
+.see-all {
+    margin: 0;
+    text-align: center;
+    font-size: 1.1rem;
+}
+
+.see-all ::deep .link-button {
+    color: var(--ink);
+}
+
+.story {
+    max-width: 620px;
+    margin: 22px auto 12px;
+    padding: 0 8px;
+}
+
+.signature {
+    text-align: right;
+}
+
+@media (max-width: 560px) {
+    .jokes {
+        margin-inline: -12px;
+    }
+
+    .tagline {
+        font-size: 0.95rem;
+    }
+
+    .actions {
+        gap: 10px 24px;
+    }
+
+    .actions ::deep .sketch-button {
+        min-height: 40px;
+        font-size: 1rem;
+    }
+}

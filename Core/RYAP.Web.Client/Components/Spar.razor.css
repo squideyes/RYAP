@@ -1,0 +1,66 @@
+.spar {
+    display: block;
+    overflow: visible;
+    filter: url(#rough);
+}
+
+.wood {
+    fill: #b0713b;
+    stroke: var(--ink);
+    stroke-width: 3;
+    stroke-linejoin: round;
+}
+
+.shine {
+    fill: none;
+    stroke: #e3a96c;
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.75;
+}
+
+.grain {
+    fill: none;
+    stroke: #6b3d18;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    opacity: 0.55;
+}
+
+.cap {
+    fill: none;
+    stroke: #5a3414;
+    stroke-width: 2;
+}
+
+.rope-ink,
+.line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.rope-ink {
+    stroke: var(--ink);
+    stroke-width: 6.5;
+}
+
+.line {
+    stroke: #dcab4c;
+    stroke-width: 3.6;
+}
+
+.grommet-ink,
+.grommet {
+    fill: none;
+}
+
+.grommet-ink {
+    stroke: var(--ink);
+    stroke-width: 4.5;
+}
+
+.grommet {
+    stroke: #c99a3c;
+    stroke-width: 2;
+}

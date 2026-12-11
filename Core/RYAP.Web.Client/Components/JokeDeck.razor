@@ -1,0 +1,94 @@
+@* The ship: the joke is painted on its sail, the cannons bring in the next one. *@
+<div class="voyage" @onkeydown="OnKeyDownAsync">
+    <div class="scene">
+        <img class="ship" src="images/ship.webp" width="1086" height="891"
+             alt="The captain at the wheel of his little ship, sailing the waves" />
+        @* The flag, lifted out of the picture so it can flutter at the masthead. *@
+        <img class="flag" src="images/flag.webp" width="147" height="79" alt="" />
+        <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+            <filter id="flag-ripple" x="-5%" y="-25%" width="110%" height="150%">
+                <feTurbulence type="turbulence" baseFrequency="0.025 0.07" numOctaves="1" seed="4" result="wind">
+                    <animate attributeName="baseFrequency" dur="2.6s" values="0.025 0.07;0.035 0.09;0.025 0.07" repeatCount="indefinite" />
+                </feTurbulence>
+                <feDisplacementMap in="SourceGraphic" in2="wind" scale="4" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </svg>
+
+        @if (Jokes.Count == 0)
+        {
+            <p class="empty">The hold be empty. Send in a joke!</p>
+        }
+        else
+        {
+            var joke = Current;
+
+            <div @key="joke.Id" class="rig @RigClass" @ontouchstart="OnTouchStart" @ontouchend="OnTouchEndAsync">
+                <div class="sail">
+                    <SailCloth />
+
+                    @if (flipped)
+                    {
+                        <div class="face back" tabindex="-1" @ref="back">
+                            <p class="text @SizeClass(joke.Answer)">
+                                <span class="label" aria-hidden="true">A:</span>
+                                <span class="visually-hidden">Answer: </span>@KeepTogether(joke.Answer)
+                            </p>
+                            <p class="byline">&mdash; @joke.AuthorName, @Places.WithoutCountry(joke.AuthorLocation)</p>
+                        </div>
+                        @* Along the foot of the sail: the rating, level with the chest. *@
+                        <div class="foot">
+                            <StarRating Mine="MyStars" Rating="joke.Rating" Disabled="rating" Note="@note" OnRate="RateAsync" />
+                            <button type="button" class="chest" title="Shut the chest" disabled="@Busy" @onclick="FlipAsync">
+                                <TreasureChest Open="true" />
+                                <span class="visually-hidden">Shut the chest (back to the question)</span>
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="face front" @ref="front"
+                                disabled="@(!RendererInfo.IsInteractive || Busy)" @onclick="FlipAsync">
+                            <span class="text @SizeClass(joke.Question)">
+                                <span class="label" aria-hidden="true">Q:</span>
+                                <span class="visually-hidden">Question: </span>@KeepTogether(joke.Question)
+                            </span>
+                            <span class="visually-hidden">(open the chest fer the zinger)</span>
+                            <span class="chest"><TreasureChest /></span>
+                        </button>
+                    }
+                </div>
+
+                <Spar />
+                <div class="boom">
+                    <span class="bundle"></span>
+                    <Spar Boom="true" />
+                </div>
+            </div>
+
+            <button type="button" class="cannon port @(pressed == Side.Port ? "pressed" : null)" aria-label="Fire to port (previous joke)"
+                    disabled="@(!RendererInfo.IsInteractive)" @onclick="PreviousAsync"
+                    @onpointerdown="() => Press(Side.Port)" @onpointerup="Release" @onpointerleave="Release" @onpointercancel="Release">
+                <span class="barrel"><img src="images/cannon-port.webp" width="142" height="90" alt="" /></span>
+            </button>
+            <button type="button" class="cannon starboard @(pressed == Side.Starboard ? "pressed" : null)" aria-label="Fire to starboard (next joke)"
+                    disabled="@(!RendererInfo.IsInteractive)" @onclick="NextAsync"
+                    @onpointerdown="() => Press(Side.Starboard)" @onpointerup="Release" @onpointerleave="Release" @onpointercancel="Release">
+                <span class="barrel"><img src="images/cannon-starboard.webp" width="137" height="84" alt="" /></span>
+            </button>
+
+            @if (portShots > 0)
+            {
+                <Smoke @key="@($"port-{portShots}")" Starboard="false" />
+            }
+            @if (starboardShots > 0)
+            {
+                <Smoke @key="@($"starboard-{starboardShots}")" Starboard="true" />
+            }
+
+            <span class="count" aria-live="polite">
+                <span aria-hidden="true">@(Index + 1) / @Jokes.Count</span>
+                <span class="visually-hidden">Joke @(Index + 1) of @Jokes.Count</span>
+            </span>
+        }
+    </div>
+</div>

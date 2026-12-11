@@ -1,0 +1,109 @@
+@page "/moderate"
+@using RYAP.Core
+@using RYAP.Web.Moderation
+@using RYAP.Web.Notifications
+@inject ModerationLinks Links
+@inject IJokeRepository Jokes
+@inject JokeModerator Moderator
+
+<PageTitle>Moderate - R-You A Pirate</PageTitle>
+
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+
+<div class="paper-page">
+    @if (request is null)
+    {
+        <h1>Arrr, that link be no good.</h1>
+        <p>It may have expired (they last @ModerationLinks.Lifetime.TotalDays days) or been mangled on the way.</p>
+    }
+    else if (joke is null)
+    {
+        <h1>That joke's gone overboard.</h1>
+        <p>There's no joke number @request.JokeId aboard.</p>
+    }
+    else
+    {
+        <h1>@Heading</h1>
+
+        <blockquote class="moderated-joke">
+            <p><b>Q:</b> @joke.Question</p>
+            <p><b>A:</b> @joke.Answer</p>
+            <p class="byline">&mdash; @joke.AuthorName, @joke.AuthorLocation</p>
+        </blockquote>
+
+        @if (done)
+        {
+            <p>@(target == JokeStatus.Approved ? "She's sailin' on the site now." : "Keelhauled. It won't be shown.")</p>
+        }
+        else
+        {
+            <p>It's @StatusText(joke.Status) right now.</p>
+            <EditForm Model="Form" FormName="moderate" OnValidSubmit="ConfirmAsync">
+                <button type="submit" class="sketch-button @(target == JokeStatus.Approved ? "go" : "stop")">
+                    @(target == JokeStatus.Approved ? "Aye, set 'er sailin'" : "Nay, keelhaul it")
+                </button>
+            </EditForm>
+        }
+
+        <p><a href="crew/jokes/@joke.Id">Swab it down in crew quarters</a> &middot; <a href="">Weigh anchor fer the jokes</a></p>
+    }
+</div>
+
+@code {
+    private ModerationRequest? request;
+    private ModeratedJoke? joke;
+    private JokeStatus target;
+    private bool done;
+
+    [SupplyParameterFromQuery(Name = ModerationLinks.TokenParameter)]
+    public string? Token { get; set; }
+
+    [SupplyParameterFromForm(FormName = "moderate")]
+    public ConfirmModel? Form { get; set; }
+
+    private string Heading => (done, target) switch
+    {
+        (true, JokeStatus.Approved) => "Approved!",
+        (true, _) => "Keelhauled!",
+        (false, JokeStatus.Approved) => "Approve this joke?",
+        _ => "Keelhaul this joke?"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Form ??= new();
+        request = Links.Read(Token);
+
+        if (request is null)
+            return;
+
+        target = request.Action == ModerationAction.Approve ? JokeStatus.Approved : JokeStatus.Rejected;
+        joke = await Jokes.FindAsync(request.JokeId, CancellationToken.None);
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (request is null || joke is null)
+            return;
+
+        // The teller hears about the first decision only, not a later change of mind.
+        var tellAuthor = joke.Status == JokeStatus.Submitted;
+
+        if (await Moderator.DecideAsync(joke.Id, target, tellAuthor, CancellationToken.None) is { } decided)
+        {
+            joke = decided;
+            done = true;
+        }
+    }
+
+    private static string StatusText(JokeStatus status) => status switch
+    {
+        JokeStatus.Approved => "approved and showing",
+        JokeStatus.Rejected => "keelhauled",
+        _ => "waitin' fer the captain"
+    };
+
+    public sealed class ConfirmModel;
+}
