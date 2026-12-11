@@ -5,6 +5,7 @@ using NSubstitute;
 using RYAP.Core;
 using RYAP.Core.Email;
 using RYAP.Web;
+using RYAP.Web.Seen;
 
 namespace RYAP.UnitTests.Web;
 
@@ -41,6 +42,36 @@ public sealed class ServerJokeServiceTests
         var shuffled = await service.GetShuffledJokesAsync(Token);
 
         shuffled.OrderBy(j => j.Id).ShouldBe(jokes);
+    }
+
+    [Fact]
+    public async Task GetShuffledJokesAsync_DealsTheJokesThisBrowserHasNotSeenFirst()
+    {
+        var jokes = Enumerable.Range(1, 20)
+            .Select(i => new Joke(i, $"Q{i}", $"A{i}", "Author", "Somewhere, PA, US", new DateOnly(2004, 2, 7), JokeRating.None))
+            .ToList();
+        repository.GetApprovedAsync(Arg.Any<CancellationToken>()).Returns(jokes);
+        var context = new DefaultHttpContext();
+        context.Request.Headers.Cookie = $"{SeenCookies.Name}={SeenJokes.Encode(Enumerable.Range(1, 15))}";
+        http.HttpContext.Returns(context);
+
+        var shuffled = await service.GetShuffledJokesAsync(Token);
+
+        shuffled.Take(5).Select(j => j.Id).Order().ShouldBe([16, 17, 18, 19, 20]);
+    }
+
+    [Fact]
+    public async Task MarkSeenAsync_AddsTheJokeToTheSeenCookie()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers.Cookie = $"{SeenCookies.Name}={SeenJokes.Encode([3])}";
+        http.HttpContext.Returns(context);
+
+        await service.MarkSeenAsync(9, Token);
+
+        var cookie = context.Response.Headers.SetCookie.ToString();
+        cookie.ShouldStartWith($"{SeenCookies.Name}={SeenJokes.Encode([3, 9])};");
+        cookie.ShouldContain("httponly", Case.Insensitive);
     }
 
     [Fact]

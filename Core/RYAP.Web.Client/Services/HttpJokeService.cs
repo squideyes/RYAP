@@ -18,6 +18,21 @@ public sealed class HttpJokeService(HttpClient http) : IJokeService
     public async Task<IReadOnlyList<Joke>> GetShuffledJokesAsync(CancellationToken cancellationToken) =>
         await http.GetFromJsonAsync<List<Joke>>(JokesPath, cancellationToken) ?? [];
 
+    public static string SeenPath(int jokeId) =>
+        string.Create(CultureInfo.InvariantCulture, $"api/v1/jokes/{jokeId}/seen");
+
+    public async Task MarkSeenAsync(int jokeId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await http.PutAsync(SeenPath(jokeId), content: null, cancellationToken);
+        }
+        catch (HttpRequestException)
+        {
+            // Only the order of a later visit depends on it.
+        }
+    }
+
     public async Task<ContributionResult> ContributeAsync(
         Contribution contribution, CancellationToken cancellationToken)
     {

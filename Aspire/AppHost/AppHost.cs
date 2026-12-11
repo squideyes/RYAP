@@ -22,9 +22,9 @@ var web = builder.AddDotnetProject("web", Path.Combine(repoRoot, "Core", "RYAP.W
     .WithReference(mailpit)
     .WithExternalHttpEndpoints();
 
-// Local email settings: the crew's inbox and the sender are made-up addresses Mailpit catches.
-web.WithEnvironment("Notifications__To", "crew@ryap.test")
-    .WithEnvironment("Notifications__From", "R-You A Pirate <ahoy@ryap.test>")
+// Local email settings: the sender, like the test crew member crew@ryap.test (appsettings.Development.json),
+// is a made-up address Mailpit catches.
+web.WithEnvironment("Notifications__From", "R-You A Pirate <ahoy@ryap.test>")
     .WithEnvironment("Notifications__SiteUrl", web.GetEndpoint("https"));
 
 builder.Build().Run();

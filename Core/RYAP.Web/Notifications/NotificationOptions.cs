@@ -9,9 +9,6 @@ internal sealed class NotificationOptions
 {
     public const string Section = "Notifications";
 
-    /// <summary>The crew's address, for new jokes. Without it, only tellers get emails.</summary>
-    public string? To { get; set; }
-
     /// <summary>The sender, on a domain verified with Resend.</summary>
     public string? From { get; set; }
 

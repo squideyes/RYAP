@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using RYAP.Core.Email;
+using RYAP.Web.Crew;
 using RYAP.Web.Notifications;
 
 namespace RYAP.UnitTests.Web;
@@ -12,7 +13,7 @@ public sealed class ContactEmailsTests
 
     private readonly TestServices services = new();
 
-    private ContactEmails Contact => new(services.Queue, Options.Create(services.Notifications));
+    private ContactEmails Contact => services.Contact;
 
     [Fact]
     public void Send_PassesTheMessageToTheCrew()
@@ -25,6 +26,16 @@ public sealed class ContactEmailsTests
         email.Values[EmailTemplates.SenderName].ShouldBe(Name);
         email.Values[EmailTemplates.SenderEmail].ShouldBe(Email);
         email.Values[EmailTemplates.Message].ShouldBe(Message);
+    }
+
+    [Fact]
+    public void Send_PassesTheMessageToEveryCrewMember()
+    {
+        services.Roster.Members.Add(new CrewMember { UserName = TestServices.SecondMate });
+
+        Contact.Send(Name, Email, Message).ShouldBeTrue();
+
+        services.Drain().Select(e => e.To).ShouldBe([TestServices.Crew, TestServices.SecondMate]);
     }
 
     [Fact]
@@ -47,7 +58,7 @@ public sealed class ContactEmailsTests
     [Fact]
     public void Send_RefusesWhenThereIsNoCrewAddress()
     {
-        services.Notifications.To = null;
+        services.Roster.Members.Clear();
 
         Contact.CanSend.ShouldBeFalse();
         Contact.Send(Name, Email, Message).ShouldBeFalse();

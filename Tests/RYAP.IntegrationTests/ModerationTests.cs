@@ -25,7 +25,7 @@ public sealed class ModerationTests : IAsyncLifetime
     {
         factory = new RyapFactory(configure: builder =>
         {
-            builder.UseSetting("Notifications:To", Crew);
+            builder.UseSetting("Crew:Members:0:UserName", Crew);
             builder.UseSetting("Notifications:From", "R-You A Pirate <ahoy@example.com>");
             builder.UseSetting("Notifications:ResendApiKey", "re_test");
             builder.UseSetting("Notifications:SiteUrl", "http://localhost/");

@@ -11,7 +11,7 @@ public sealed class ServerContactServiceTests
     private readonly TestServices services = new();
 
     private ServerContactService Contact =>
-        new(new ContactEmails(services.Queue, Options.Create(services.Notifications)));
+        new(services.Contact);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

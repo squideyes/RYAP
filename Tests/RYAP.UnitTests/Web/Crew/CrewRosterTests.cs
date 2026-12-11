@@ -6,7 +6,7 @@ namespace RYAP.UnitTests.Web.Crew;
 
 public sealed class CrewRosterTests
 {
-    private const string UserName = "marie";
+    private const string UserName = "marie@example.com";
     private const string Password = "shiver-me-timbers";
 
     private readonly CrewRoster roster;
@@ -37,8 +37,8 @@ public sealed class CrewRosterTests
 
     [Theory]
     [InlineData(UserName)]
-    [InlineData("MARIE")]
-    [InlineData(" marie ")]
+    [InlineData("MARIE@EXAMPLE.COM")]
+    [InlineData(" marie@example.com ")]
     public void Verify_LetsAMemberInWithTheirPassword(string userName)
     {
         roster.Verify(userName, Password).ShouldNotBeNull().Greeting.ShouldBe("Marie");

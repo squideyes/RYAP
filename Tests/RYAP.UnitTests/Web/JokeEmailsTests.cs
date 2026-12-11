@@ -1,5 +1,6 @@
 using RYAP.Core;
 using RYAP.Core.Email;
+using RYAP.Web.Crew;
 using RYAP.Web.Notifications;
 using RYAP.Web.Tellers;
 
@@ -33,9 +34,20 @@ public sealed class JokeEmailsTests
     }
 
     [Fact]
+    public void Submitted_TellsEveryCrewMember()
+    {
+        services.Roster.Members.Add(new CrewMember { UserName = TestServices.SecondMate });
+
+        services.Emails.Submitted(Pending);
+
+        services.Drain().Where(e => e.Kind == EmailKind.NewJoke).Select(e => (e.To, e.IdempotencyKey))
+            .ShouldBe([(TestServices.Crew, $"ryap-joke-{JokeId}"), (TestServices.SecondMate, $"ryap-joke-{JokeId}-1")]);
+    }
+
+    [Fact]
     public void Submitted_SkipsTheCrewWhenNoCrewAddressIsSet()
     {
-        services.Notifications.To = null;
+        services.Roster.Members.Clear();
 
         services.Emails.Submitted(Pending);
 

@@ -6,7 +6,11 @@ namespace RYAP.Core;
 /// </summary>
 public interface IJokeService
 {
+    /// <summary>The approved jokes, shuffled, with the ones this browser hasn't been shown first.</summary>
     Task<IReadOnlyList<Joke>> GetShuffledJokesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Remembers that this browser has been shown a joke, so it goes to the back next visit.</summary>
+    Task MarkSeenAsync(int jokeId, CancellationToken cancellationToken);
 
     Task<ContributionResult> ContributeAsync(
         Contribution contribution, CancellationToken cancellationToken);

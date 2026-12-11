@@ -1,15 +1,16 @@
 using Microsoft.Extensions.Options;
 using RYAP.Core.Email;
+using RYAP.Web.Crew;
 
 namespace RYAP.Web.Notifications;
 
 /// <summary>Passes a Contact page message to the crew, with the sender as the reply address.</summary>
-internal sealed class ContactEmails(EmailQueue queue, IOptions<NotificationOptions> options)
+internal sealed class ContactEmails(EmailQueue queue, IOptions<NotificationOptions> options, IOptions<CrewOptions> crew)
 {
     /// <summary>Whether there's anyone to pass a message to.</summary>
-    public bool CanSend => options.Value.IsConfigured && !string.IsNullOrWhiteSpace(options.Value.To);
+    public bool CanSend => options.Value.IsConfigured && crew.Value.Addresses().Count > 0;
 
-    /// <summary>Queues the message for the crew; false when emails are off or the queue is full.</summary>
+    /// <summary>Queues the message for each crew member; false when emails are off or the queue is full.</summary>
     public bool Send(string name, string email, string message)
     {
         if (!CanSend)
@@ -24,7 +25,15 @@ internal sealed class ContactEmails(EmailQueue queue, IOptions<NotificationOptio
             [EmailTemplates.SiteUrl] = settings.SiteUrl?.AbsoluteUri ?? ""
         };
 
-        return queue.TryEnqueue(new OutgoingEmail(
-            EmailKind.Message, settings.To!, values, $"ryap-message-{Guid.NewGuid():N}", ReplyTo: email.Trim()));
+        var key = $"ryap-message-{Guid.NewGuid():N}";
+        var queued = true;
+
+        foreach (var (address, i) in crew.Value.Addresses().Select((a, i) => (a, i)))
+        {
+            queued &= queue.TryEnqueue(new OutgoingEmail(
+                EmailKind.Message, address, values, i == 0 ? key : $"{key}-{i}", ReplyTo: email.Trim()));
+        }
+
+        return queued;
     }
 }

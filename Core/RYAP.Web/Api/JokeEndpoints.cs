@@ -27,6 +27,8 @@ internal static class JokeEndpoints
         jokes.MapPut("/{jokeId:int}/rating", RateAsync)
             .RequireRateLimiting(RatingPolicy);
 
+        jokes.MapPut("/{jokeId:int}/seen", MarkSeenAsync);
+
         return app;
     }
 
@@ -67,7 +69,17 @@ internal static class JokeEndpoints
             : TypedResults.NotFound();
     }
 
-    /// <summary>All approved jokes, in a fresh random order on every call.</summary>
+    /// <summary>
+    /// Remembers, in this browser's <c>ryap-seen</c> cookie, that it has been shown a joke, so
+    /// later visits deal the ones it hasn't seen first. Ids past the cookie's limit are ignored.
+    /// </summary>
+    private static async Task<NoContent> MarkSeenAsync(int jokeId, IJokeService jokes, CancellationToken cancellationToken)
+    {
+        await jokes.MarkSeenAsync(jokeId, cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>All approved jokes, in a fresh random order on every call, the ones this browser hasn't seen first.</summary>
     private static async Task<Ok<IReadOnlyList<Joke>>> GetJokesAsync(
         IJokeService jokes, CancellationToken cancellationToken) =>
         TypedResults.Ok(await jokes.GetShuffledJokesAsync(cancellationToken));

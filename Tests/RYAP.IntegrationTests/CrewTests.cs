@@ -14,7 +14,7 @@ namespace RYAP.IntegrationTests;
 /// <summary>The crew signs in with a name and password from the roster, then edits and decides jokes.</summary>
 public sealed class CrewTests : IAsyncLifetime
 {
-    private const string UserName = "marie";
+    private const string UserName = "marie@example.com";
     private const string Password = "shiver-me-timbers";
     private const string Teller = "bluebeard@example.com";
     private const string Question = "Why did the pirate take up knitting?";

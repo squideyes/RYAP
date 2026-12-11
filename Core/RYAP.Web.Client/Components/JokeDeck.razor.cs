@@ -17,6 +17,11 @@ public partial class JokeDeck
     private static readonly TimeSpan UnfurlTime = TimeSpan.FromMilliseconds(700);
     private static readonly TimeSpan NoteTime = TimeSpan.FromSeconds(3);
 
+    // Jokes already reported as seen this visit, and the reports in flight, chained so one goes
+    // at a time: each reply rewrites the whole cookie, so two at once could lose one.
+    private readonly HashSet<int> reported = [];
+    private Task reporting = Task.CompletedTask;
+
     private ElementReference front;
     private ElementReference back;
     private bool flipped;
@@ -98,11 +103,21 @@ public partial class JokeDeck
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!moveFocus)
-            return;
+        if (moveFocus)
+        {
+            moveFocus = false;
+            await (flipped ? back : front).FocusAsync();
+        }
 
-        moveFocus = false;
-        await (flipped ? back : front).FocusAsync();
+        // Only runs once the page is interactive, so a prerender doesn't count as seeing a joke.
+        if (Jokes.Count > 0 && reported.Add(Current.Id))
+            reporting = ReportSeenAsync(reporting, Current.Id);
+    }
+
+    private async Task ReportSeenAsync(Task earlier, int jokeId)
+    {
+        await earlier;
+        await JokeService.MarkSeenAsync(jokeId, CancellationToken.None);
     }
 
     // Roll the sail up onto the boom, turn it over at the top, let it drop again. The

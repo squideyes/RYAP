@@ -1,4 +1,4 @@
-@* Every cookie the site sets, and why. Keep it in step with VoterCookies, TellerCookies, antiforgery and the crew cookie. *@
+@* Every cookie the site sets, and why. Keep it in step with VoterCookies, SeenCookies, TellerCookies, antiforgery and the crew cookie. *@
 
 <div class="small-print">
     <p>
@@ -22,6 +22,11 @@
                     <td>2 years</td>
                 </tr>
                 <tr>
+                    <td><code>ryap-seen</code></td>
+                    <td>Which jokes you've been shown, as a list of joke numbers, so your next visit starts with ones you haven't seen.</td>
+                    <td>1 year</td>
+                </tr>
+                <tr>
                     <td><code>ryap-teller</code></td>
                     <td>Set when you send a joke: your email, name and home port, encrypted, so the next joke starts filled in. "Scrub me from the log" on the joke form removes it.</td>
                     <td>1 year</td>
@@ -41,7 +46,7 @@
     </div>
 
     <p>
-        If you block cookies you can still read every joke; you just can't rate them. Clearing them starts you
+        If you block cookies you can still read every joke; you just can't rate them, and every visit is shuffled afresh. Clearing them starts you
         afresh as a new visitor. The <SheetLink Class="link-button" Href="privacy" OnOpen="() => OnOpen.InvokeAsync(Sheet.Privacy)">Privacy</SheetLink>
         sheet says what's kept with a rating.
     </p>

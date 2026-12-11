@@ -17,8 +17,8 @@
         <DataAnnotationsValidator />
 
         <div class="field">
-            <label for="user-name">Crew name</label>
-            <InputText id="user-name" @bind-Value="Form!.UserName" autocomplete="username" autocapitalize="none" spellcheck="false" />
+            <label for="user-name">Yer email</label>
+            <InputText id="user-name" type="email" @bind-Value="Form!.UserName" autocomplete="username" autocapitalize="none" spellcheck="false" />
             <ValidationMessage For="() => Form!.UserName" />
         </div>
 
@@ -70,7 +70,7 @@
         if (Roster.Verify(Form!.UserName, Form.Password) is not { } member)
         {
             Throttle.Failed(address);
-            problem = "That name and password don't match any hand in the crew.";
+            problem = "That email and password don't match any hand in the crew.";
             return;
         }
 
@@ -88,7 +88,7 @@
 
     private sealed class LoginForm
     {
-        [Required(ErrorMessage = "Who be ye?")]
+        [Required(ErrorMessage = "Yer email, matey.")]
         public string UserName { get; set; } = "";
 
         [Required(ErrorMessage = "The password, matey.")]

@@ -22,6 +22,7 @@ using RYAP.Web.Crew;
 using RYAP.Web.Moderation;
 using RYAP.Web.Notifications;
 using RYAP.Web.Ratings;
+using RYAP.Web.Seen;
 using RYAP.Web.Tellers;
 using Serilog;
 

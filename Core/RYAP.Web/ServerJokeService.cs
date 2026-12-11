@@ -2,6 +2,7 @@ using FluentValidation;
 using RYAP.Core;
 using RYAP.Web.Notifications;
 using RYAP.Web.Ratings;
+using RYAP.Web.Seen;
 using RYAP.Web.Tellers;
 
 namespace RYAP.Web;
@@ -25,7 +26,15 @@ internal sealed partial class ServerJokeService(
 
         Random.Shared.Shuffle(jokes);
 
-        return jokes;
+        return SeenJokes.UnseenFirst(jokes, SeenCookies.Read(httpContextAccessor.HttpContext));
+    }
+
+    public Task MarkSeenAsync(int jokeId, CancellationToken cancellationToken)
+    {
+        if (httpContextAccessor.HttpContext is { } context)
+            SeenCookies.Add(context, jokeId);
+
+        return Task.CompletedTask;
     }
 
     public async Task<ContributionResult> ContributeAsync(
