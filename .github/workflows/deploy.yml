@@ -1,0 +1,78 @@
+name: deploy
+on:
+  push:
+    branches: [main]       # every merge into main deploys
+  workflow_dispatch:     # and the Run workflow button still works
+
+# One deploy at a time, in order: a newer push waits for the running deploy (and
+# replaces any older one still waiting), so an older build can't land last.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write     # push images to ghcr.io
+  id-token: write     # Tailscale federated identity
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:           # shows each deploy under Deployments on the repo's home page
+      name: Production
+      url: https://ryouapirate.com
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: App name is the repo name in lowercase (RYAP -> ryap)
+        run: r="${GITHUB_REPOSITORY#*/}"; echo "APP=${r,,}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build RYAP.slnx --configuration Release
+      # Unit and integration tests; any failure stops the deploy.
+      - name: Test
+        run: dotnet test --solution RYAP.slnx --configuration Release --no-build
+      - name: Install the Aspire CLI
+        run: |
+          curl -sSL https://aspire.dev/install.sh | bash
+          echo "$HOME/.aspire/bin" >> "$GITHUB_PATH"
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push the image
+        run: aspire do push --apphost Aspire/AppHost/RYAP.AppHost.csproj --non-interactive
+      - name: Generate the Compose file
+        run: aspire publish --apphost Aspire/AppHost/RYAP.AppHost.csproj -o aspire-output --non-interactive
+      - name: Join the tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+      # The secrets and anything else app-prod adds live in docker-compose.override.yaml,
+      # which only Louis edits; a deploy replaces docker-compose.yaml alone.
+      - name: Deploy to app-prod
+        run: |
+          SSH="ssh -o StrictHostKeyChecking=accept-new deploy@app-prod"
+          COMPOSE="docker compose -p $APP -f docker-compose.yaml -f docker-compose.override.yaml"
+          $SSH "cat > /srv/$APP/docker-compose.yaml" < aspire-output/docker-compose.yaml
+          echo "${{ secrets.GITHUB_TOKEN }}" | $SSH 'docker login ghcr.io -u "${{ github.actor }}" --password-stdin'
+          $SSH "cd /srv/$APP && $COMPOSE pull && $COMPOSE up -d --remove-orphans"
+      # The new container has to start before the deploy counts as done.
+      - name: Check the site started
+        run: |
+          SSH="ssh deploy@app-prod"
+          COMPOSE="docker compose -p $APP -f /srv/$APP/docker-compose.yaml -f /srv/$APP/docker-compose.override.yaml"
+          for i in $(seq 1 24); do
+            if $SSH "$COMPOSE logs web" | grep -q "Application started"; then exit 0; fi
+            sleep 5
+          done
+          $SSH "$COMPOSE logs --tail 50 web"
+          echo "The site didn't start within two minutes" >&2
+          exit 1
+      # Only once DNS points ryouapirate.com at app-prod; until then this fails without failing the deploy.
+      - name: Check ryouapirate.com answers
+        continue-on-error: true
+        run: curl -fsS --max-time 10 --retry 6 --retry-delay 5 --retry-all-errors https://ryouapirate.com/alive

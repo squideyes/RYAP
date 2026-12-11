@@ -1,110 +1,118 @@
 # R-You A Pirate
 
-Marie Anne Chiment's pirate-joke site (ryouapirate.com), rebuilt in 2026 on .NET 11 / C# 15
-from the 2016 ASP.NET MVC 5 + Azure version.
+[![deploy](https://github.com/xriskbooks/RYAP/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/xriskbooks/RYAP/actions/workflows/deploy.yml)
 
-## Layout
+Marie Anne Chiment's pirate-joke site, [ryouapirate.com](https://ryouapirate.com): "R–" jokes,
+one at a time on a ship's sail. Rebuilt in 2026 on .NET 11 from the 2016 ASP.NET MVC site.
 
-| Project | What it is |
+## What's in it
+
+| Path | What |
 |---|---|
-| `Core/RYAP.Core` | Domain: `Joke`, `Contribution` (+ validator), paging, interfaces |
-| `Core/RYAP.Data` | SQLite via Dapper; DbUp scripts in `Scripts/` (schema + the 75 original jokes) |
-| `Core/RYAP.Web` | ASP.NET Core host: prerenders pages, serves the API and the WebAssembly client |
-| `Core/RYAP.Web.Client` | Blazor WebAssembly pages: Home (paged, shuffled jokes), Contribute, About |
-| `Aspire/AppHost` | Local orchestration: the site, the SQLite file, Seq, Mailpit |
-| `Tests/*` | xUnit v3 + Shouldly + NSubstitute; all data tests use a real SQLite file |
+| `Core/RYAP.Core` | The domain: jokes, contributions and their validation, ratings, email wording, backup names |
+| `Core/RYAP.Data` | SQLite through Dapper. DbUp scripts in `Scripts/` hold the schema and the jokes; also the backup zip and its Spaces store |
+| `Core/RYAP.Web` | The ASP.NET Core host: prerenders the pages, serves the API and the WebAssembly client, and holds crew quarters (`/crew`) |
+| `Core/RYAP.Web.Client` | The Blazor WebAssembly home page: the joke deck, and the sheets (About, Contribute, the list of jokes, Help and the rest) |
+| `Aspire/AppHost` | Locally, the site with Seq and Mailpit. For production, the image and the Docker Compose file |
+| `Tests/` | Unit and integration tests (xUnit v3, Shouldly, NSubstitute), all against real SQLite files |
+| `deploy/` | Production: how it runs on app-prod, the secrets template, the Caddy site, the brief for the Infra project |
+| `.github/workflows/` | `deploy.yml` tests and deploys every push to `main`; `test.yml` tests pull requests |
 
-## Run it
+## Running it
 
 ```powershell
 dotnet run --project Aspire/AppHost
 ```
 
-The dashboard link is printed on start. The database is `.data/ryap.db` (git-ignored); it is
-created and seeded on first run. Seq and Mailpit need Docker Desktop running; the site works without
-them. Mailpit catches every email the site sends locally; open its inbox from the dashboard.
+The Aspire dashboard's link is printed on start. The database is `.data/ryap.db` (git-ignored),
+created and filled with the jokes on first run. Seq and Mailpit need Docker Desktop; the site runs
+without them. Mailpit catches every email the site sends; open its inbox from the dashboard.
 
-## Test it
+Crew quarters are at `/crew/login`. Locally the crew is one test member, `crew@ryap.test`,
+password `walk-the-plank` (in `appsettings.Development.json`).
+
+## Testing
 
 ```powershell
 nice -n 10 dotnet test --project Tests/RYAP.UnitTests --max-threads 1
 nice -n 10 dotnet test --project Tests/RYAP.IntegrationTests --max-threads 1
 ```
 
-## Contributions
+## How it works
 
-The Contribute page saves jokes as *Submitted*; they stay hidden until the crew approves them,
-in crew quarters (`/crew`, linked from the footer) or from the command line:
+### The jokes
 
-```powershell
-dotnet RYAP.Web.dll jokes list
-dotnet RYAP.Web.dll jokes approve 76
-dotnet RYAP.Web.dll jokes reject 76
-```
+The home page deals the approved jokes shuffled, with the ones this browser hasn't been shown
+first. The deck reports each joke it shows, and the server keeps their ids in the `ryap-seen`
+cookie, a bit per id. Visitors rate jokes from 0 (a skull) to 5 without signing in. A few things
+keep the scores honest:
 
-In the container: `docker exec <container> dotnet RYAP.Web.dll jokes list`.
-The endpoint is rate-limited (`Contributions:PermitLimit` per `Contributions:WindowMinutes`, per IP)
-and has a honeypot field for bots.
+- A signed voter cookie that only a page view hands out. The API refuses a rating without one.
+- At most `RatingRules.MaxVotersPerNetwork` voters per joke from one network. The network is a
+  keyed hash of the address, never the address itself.
+- A rate limit per address.
 
-## Crew quarters
+### Contributions
 
-The crew signs in at `/crew/login` with a name and password from a fixed roster (there is no
-sign-up). There they edit, approve and reject jokes, and reword the emails the site sends
-(saved under `email-templates/` beside the database). Five wrong guesses from one address shut
-sign-in to it for 15 minutes.
+Jokes sent in through Contribute are saved as *Submitted* and stay hidden until the crew
+approves them. A teller whose address isn't confirmed yet first gets a link to confirm it.
+Bots meet a honeypot field and a rate limit (`Contributions:PermitLimit` per
+`Contributions:WindowMinutes`).
 
-The roster is configuration, so in production it goes in the app's secrets:
+### The crew
+
+The crew is a fixed roster in configuration. There is no sign-up. Members sign in with their
+email address, and five wrong tries from one address shut sign-in to it for 15 minutes. In crew
+quarters they:
+
+- edit, approve and reject jokes
+- reword every email the site sends, in Markdown
+
+The crew's wording is saved under `email-templates/` beside the database. Jokes can also be
+moderated from the command line (`dotnet RYAP.Web.dll jokes list | approve <id> | reject <id>`).
 
 ```text
-Crew__Members__0__UserName=marie
+Crew__Members__0__UserName=<email address>
 Crew__Members__0__DisplayName=Marie
-Crew__Members__0__PasswordHash=<from the command below>
+Crew__Members__0__PasswordHash=<from: dotnet RYAP.Web.dll crew hash>
 ```
 
-Make a hash with `dotnet RYAP.Web.dll crew hash` (type the password and press Enter).
-Locally, `appsettings.Development.json` has a test member: `crew` / `walk-the-plank`.
+### Emails
 
-## Emails
+Email goes through Resend in production and Mailpit locally.
 
-New jokes email the crew (`Notifications:To`) with approve and reject links; the teller gets
-a thank-you, and later word of the crew's decision. Messages from the Contact page (`/contact`)
-go to the crew too, with the sender as the reply address; each address may send three an hour.
-The crew can reword every one of these emails at `/crew/emails`. Emails go out once `Notifications:From`,
-`Notifications:SiteUrl` and a way to send are set: `Notifications:ResendApiKey` in production,
-or the Mailpit server Aspire runs locally.
+| Who | Gets |
+|---|---|
+| Every crew member | Each new joke, with approve and reject links, and each Contact message, with the sender as the reply address |
+| The teller | A thank-you, and later word of the crew's decision |
 
-## Ratings
+Emails go out once `Notifications:From`, `Notifications:SiteUrl` and a way to send are set:
+`Notifications:ResendApiKey` in production, or Mailpit locally.
 
-No sign-in is needed to rate, so a few things keep scores honest: a signed voter cookie that
-only a page view hands out (the API refuses a rating without one), at most
-`RatingRules.MaxVotersPerNetwork` voters per joke from one network (a keyed hash of the address,
-never the address), and a rate limit per IP. These, and the crew's sign-in throttle, need the
-visitor's real address: see [Behind a proxy](#behind-a-proxy).
-
-## Database changes
+### Database changes
 
 Add a numbered script to `Core/RYAP.Data/Scripts`. On start-up the app applies pending scripts,
-first copying an existing database to `ryap.db.bak-<utc timestamp>` beside it.
+first copying the database to `ryap.db.bak-<utc timestamp>` beside it. Never change a script that
+has run in production.
 
-## Container
+### Backups
 
-```powershell
-docker build -t ryap .
-docker run -d --name ryap -p 127.0.0.1:8080:8080 -v ryap-data:/data ryap
-```
-
-The SQLite file lives on the `/data` volume (`ConnectionStrings__ryap=Data Source=/data/ryap.db`).
-The port is bound to loopback so only the proxy on the droplet can reach it.
+Every night at 07:00 UTC the site zips a consistent copy of the database and the crew's email
+wording, and uploads it to a Spaces bucket (`Backups:*` settings). It deletes backups older than
+30 days, but never the newest. `dotnet RYAP.Web.dll backup` takes one now. See
+[`deploy/README.md`](deploy/README.md) for restoring one.
 
 ### Behind a proxy
 
-On the droplet a reverse proxy (Caddy, say) takes HTTPS and passes requests to the container,
-naming the visitor in `X-Forwarded-For` and the scheme in `X-Forwarded-Proto`. The app believes
-those headers only from loopback and the networks in `ForwardedHeaders:KnownNetworks` (the image
-sets `172.16.0.0/12`, Docker's own networks); from anyone else they're ignored, so a visitor
-can't claim to be someone new. The app uses the right-most address, the one the proxy added.
+In production Caddy ends TLS and passes requests on, naming the visitor in `X-Forwarded-For` and
+the scheme in `X-Forwarded-Proto`. The app believes those headers only from loopback and the
+networks in `ForwardedHeaders:KnownNetworks`. The image sets `172.16.0.0/12`, Docker's own
+networks. From anyone else the headers are ignored, so a visitor can't pose as someone new.
 
-If the proxy reaches the app some other way, set `ForwardedHeaders__KnownNetworks__0` (a
-network such as `10.0.0.0/16`) or `ForwardedHeaders__KnownProxies__0` (one address) to match.
-If it's left wrong, every visitor looks like the proxy: they share one rate limit, one sign-in
-throttle, and three votes per joke.
+If those settings are wrong, every visitor looks like the proxy. They then share one rate
+limit, one sign-in throttle, and three votes per joke. The app answers only its own names
+(`AllowedHosts`: `ryouapirate.com`, `www.ryouapirate.com` and `localhost`).
+
+## Deploying
+
+Merging into `main` puts the change live: see [`deploy/README.md`](deploy/README.md).

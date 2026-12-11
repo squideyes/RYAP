@@ -492,3 +492,6 @@ $RECYCLE.BIN/
 *.db-shm
 *.db-wal
 *.db.bak-*
+
+# aspire publish output (the deploy workflow writes it fresh)
+aspire-output/
